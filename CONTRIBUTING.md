@@ -82,29 +82,11 @@ is not a portable release bundle.
 ctest --test-dir build --output-on-failure
 ```
 
-Multi-config Windows builds need `-C Release`. Tests use fake capture, synthetic
-PCM, public audio, isolated installer homes and local HTTPS—not live microphones.
-The `openssl` executable generates local test certificates. Build-time preparation
-uses the network; the test suite does not.
-
-For checks without model downloads, ONNX Runtime or Python ML packages, use the
-[model-free build](docs/validation.md#fast-model-free-checks). Configure a separate
-build with `MIKA_SANITIZERS=ON` to instrument Mika-owned code on GCC/Clang; run with
-`ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1`.
-
-Enable public-file recognition and five-minute tests with an existing verified model:
-
-```sh
-cmake -S . -B build -DMIKA_TEST_MODEL=/absolute/path/to/model.gguf
-cmake --build build --parallel 4
-ctest --test-dir build --output-on-failure
-```
-
-[Validation tools](docs/validation.md) cover file latency/memory, opt-in microphone
-timing and separately consented private recordings. Keep private data out of Git,
-CI and release assets. Public-file accuracy and fake-device results do not replace
-hardware testing. Preserve references and report failures; do not adjust scoring
-or invent literal corrections to improve results.
+Multi-config Windows builds need `-C Release`. The `openssl` executable generates
+local test certificates. See [validation](docs/validation.md) for model-free and
+real-inference checks, file benchmarks, microphone timing, and private recordings.
+Keep private data out of Git, CI, and release assets. Preserve reference data and
+report failures when comparing changes.
 
 ## Install and release
 

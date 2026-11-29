@@ -1,8 +1,7 @@
 # Testing and measurement
 
-Software regressions, public-file performance, microphone behavior and natural
-recognition accuracy are separate kinds of evidence. Report which was measured.
-Developer tools below do not add recording or configuration features to Mika.
+Report software checks, file benchmarks, microphone startup, and natural
+dictation separately. Each measures a different part of Mika.
 
 ## Fast model-free checks
 
@@ -16,14 +15,10 @@ cmake --build build-model-free --parallel 4
 ctest --test-dir build-model-free --output-on-failure
 ```
 
-This shares the actual core targets and tests PCM, hashes/paths, engine policy
-with fake ML, cleanup/cancellation, original PCM preservation, CLI fixtures,
-formatting guards/diagnostic escaping, local HTTPS, installer/package transactions
-and evaluation tools. It does not exercise real inference or desktop permissions.
-The model-free CI job also builds the owned core with Clang ASan/UBSan. Locally,
-use a separate build with `-DMIKA_SANITIZERS=ON` and
-`ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1`. Third-party code is not
-itself instrumented. These checks do not establish absence of all defects.
+These checks exercise the shared core with fake inference, CLI and installer
+fixtures, local HTTPS, and packaging. For ASan/UBSan on Mika-owned code, use a
+separate build with `-DMIKA_SANITIZERS=ON` and run with
+`ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1`.
 
 ## Native and public-file tests
 
@@ -38,15 +33,13 @@ ctest --test-dir build --output-on-failure
 ```
 
 Windows multi-config builds need `--config Release` and CTest `-C Release`.
-Tests do not open a microphone. Native CI also checks actual installed/relocated
-packages on Mac, Linux and Windows. [Mac hardware acceptance](macos.md#validation-status)
-is separate.
+Native CI also tests installed and relocated packages on all three platforms.
+Microphone and desktop checks are covered by separate
+[hardware acceptance](macos.md#validation-status).
 
-The `speech-admission` test rejects nine deterministic synthetic silence/noise/tone
-inputs, admits five public speech variants and fails closed on missing, truncated
-or wrong-hash VAD data in raw/default modes. Damage is confined to temporary
-relocated payloads. Admission does not prove intelligibility or intended speaker;
-quiet admitted speech can still lose negations.
+The `speech-admission` test rejects nine synthetic non-speech inputs, admits five
+public speech variants, and checks missing, truncated, and wrong-hash detector
+data in raw and default modes. It alters only temporary test payloads.
 
 ## File latency and memory
 
@@ -60,24 +53,19 @@ python3 scripts/benchmark_durations.py --probe build/bin/mika-inference-test \
   --output build/durations-report.json
 ```
 
-Fresh raw/default processes receive exact-length **repeated public audio**. Timing
-includes checksum, decoding, model loading, admission, ASR, optional formatting and
-teardown—not terminal startup, microphone opening or live Enter-to-output. Peak RSS
-is whole-process, not incremental formatter memory; both probes normalize native
-Linux/Mac/Windows counters to KiB. No private recordings are read
-or hypotheses retained in reports. Long runs can consume substantial resources.
+Fresh raw and default processes receive exact-length **repeated public audio**.
+Timing spans verification through teardown, excluding terminal and microphone
+work. Peak RSS is whole-process, normalized to KiB across platforms. Reports
+omit transcripts.
 
-`warm` means ordinary filesystem caches, not guaranteed prewarming. POSIX `evict`
-requests file-local `POSIX_FADV_DONTNEED`; shared/mapped pages and metadata can remain
-cached. It is best effort, not a rebooted/cold-system comparison. It needs no sudo,
-never changes global cache settings and is unavailable on Windows. Power policy,
-thermals, background load and run order still matter.
+`warm` uses ordinary filesystem caches. POSIX `evict` requests file-local
+`POSIX_FADV_DONTNEED`, so shared pages and metadata can stay cached. This mode
+is unavailable on Windows. Record power policy, background load, and run order.
 
-The probe emits `speech_gate_ms`, `asr_ms` and `speech_admitted` on stderr. Rejected
-input avoids ASR compute but still pays verification/initialization costs.
-`benchmark_pipeline.py` measures one input and also accepts `--runs`/`--cache-mode`.
-Formatter-only evaluation and measurements are in [the formatting guide](punctuation.md#build-and-measurement).
-[Dated results](laptop-validation.md) include their hardware and measurement scope.
+The probe emits `speech_gate_ms`, `asr_ms`, and `speech_admitted` on stderr.
+`benchmark_pipeline.py` measures one file with the same run and cache options.
+See [formatter measurements](punctuation.md#build-and-measurement) and
+[dated Linux results](laptop-validation.md).
 
 ## Microphone startup — Linux, explicit opt-in
 
@@ -87,10 +75,9 @@ python3 scripts/benchmark_microphone.py --binary build/bin/mika \
   --output build/microphone-report.json
 ```
 
-This opens the default input, observes Listening/frame progress through a private
-PTY, then sends Esc. It checks exit 130, empty stdout and restored terminal modes;
-records launch/listening/cancellation timing and child peak RSS via `wait4`; and
-never saves audio or transcripts. Frame delivery is not proof of intelligibility.
+The probe observes frame delivery through a private PTY, then sends Esc and
+checks exit 130, empty stdout, and terminal restoration. It records timings and
+child peak RSS via `wait4`. Audio and transcripts stay out of the report.
 
 The model must already exist; first-download consent is declined. Limits are ten
 runs and five seconds post-Listening per run, with process timeouts. Optional
@@ -106,16 +93,14 @@ PulseAudio support, a built inference probe and an existing verified model:
 python3 scripts/guided_validation.py --consent-save-audio
 ```
 
-It checks prerequisites/default input, asks before capture, creates an ignored
-private session, offers playback/retakes, then evaluates locally. `--probe PATH
---model PATH` selects the comparison build and verified model; `--cases negation
-numbers hesitation` selects a pilot. Keep a frozen probe/assets copy to compare
-builds on the same recordings rather than rerecording until a result improves.
+It asks before capture, saves an ignored private session, and offers replay or
+retakes before local evaluation. Choose the build and model with `--probe` and
+`--model`, or run a pilot with `--cases negation numbers hesitation`. Keep a copy
+of the probe and assets to compare builds on the same recordings.
 
 The [12 predeclared prompts](../tests/spoken_prompt_cases.json) cover negations,
-constraints, numbers, versions, literals, conditions and corrections. Prompt text
-alone is not audio evidence. One speaker/input cannot establish accuracy across
-accents, noise or hardware. Do not label synthesized speech a human benchmark.
+constraints, numbers, versions, literals, conditions, and corrections. Report
+speaker and input coverage when interpreting results.
 
 For direct collection and evaluation:
 

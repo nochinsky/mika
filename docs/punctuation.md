@@ -1,13 +1,8 @@
 # Formatting
 
-Mika applies **English FullStop INT8** after recognition to restore punctuation
-and capitalization. `mika --raw` skips formatting, including its integrity checks
-and runtime loading. There is one fixed formatter and no model selector.
-
-This is a readability pass, not an editor. It cannot correct misheard words or
-guarantee meaning. The model supports commas, periods and question marks, not
-exclamation marks. There is no dictionary, forced final period, LLM rewrite or
-cloud fallback.
+Mika runs **English FullStop INT8** on the CPU to add capitalization, commas,
+periods, and question marks. `mika --raw` bypasses the formatter and its asset
+checks. Recognition and speech detection follow the same path in either mode.
 
 ## Preservation and fallback
 
@@ -39,16 +34,12 @@ size and SHA-256 are verified. Modules load from the executable's sibling
 failures preserve raw text with a stderr warning. Cancellation prints no transcript.
 Native crashes, aborts and OS termination cannot be recovered in-process.
 
-Since v0.3.2, a caller-owned, bounded loader diagnostic names the library
-or missing export, with POSIX loader text or a Windows error code. Controls and
-non-ASCII bytes are escaped; local OS paths may appear. Dictated text and inference
-exception messages are not included. Earlier releases use a generic warning. On Mac,
-[security approval](macos.md#first-run-security-approval) is one possible cause of a
-load failure; missing/damaged files need repair instead.
+Since v0.3.2, loader warnings can name the library or missing export and include
+a native error. On Mac, a library may need [security approval](macos.md#first-run-security-approval).
+Use [reinstall](usage.md#install-and-update) to repair missing or damaged files.
 
-Modules remain mapped until exit to avoid runtime/tokenizer registry and TLS
-teardown hazards. Sessions, tensors and returned text are freed normally. This
-creates no resident service.
+Modules stay mapped until exit to avoid registry and TLS teardown hazards.
+Sessions, tensors, and returned text are freed normally.
 
 ## Quality and limitations
 
@@ -71,24 +62,18 @@ Predeclared alternatives are reported separately; no references were changed to
 improve scores. The negation guard retains these metrics and has a separate
 intentional-fallback regression.
 
-The original 90% prose-style targets remain advisory and unmet on the original
-set. Release requirements are preservation, cancellation/fallback safety, output
-contracts, portable packaging and acceptable costs—not a claim of perfect prose.
-[Prompt fixtures](../tests/prompt_cases.json) exercise negations, numbers, constraints
-and literals after ASR; they do not establish what a person intended to say.
-
-Known weaknesses include acronym/brand casing, comma splices, sentence boundaries
+The original set falls short of the advisory 90% prose-style targets. Known
+weaknesses include acronym and brand casing, comma splices, sentence boundaries,
 and disfluency. Formatting can preserve every word and still change meaning.
-Neither these small corpora nor repeated public audio establish natural-dictation
-accuracy. Review important output.
+[Prompt fixtures](../tests/prompt_cases.json) cover negations, numbers, constraints,
+and literals after ASR. Natural-dictation accuracy needs separate [spoken tests](validation.md).
 
 ## Build and measurement
 
 The [build](../CONTRIBUTING.md) fetches pinned FP32 weights and reproduces the INT8
 conversion. The verified model, vocabulary, CPU runtime, native bridge and notices
-ship in `bin/punctuation/`. Installed Mika requires no Python or conversion and
-performs no formatting download/upload. Mac uses the same weights and CPU session;
-its upstream runtime contains unused Core ML support, not selected inference.
+ship in `bin/punctuation/`. All platforms use the same weights and CPU session.
+Mac's upstream runtime contains unused Core ML support.
 
 ```sh
 python3 scripts/evaluate_punctuation.py --probe build/bin/mika-punctuation-test \

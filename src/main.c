@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "audio_file.h"
 #include "engine.h"
 #include "model.h"
 #include "pcm.h"
@@ -13,13 +14,18 @@
 static void help(void)
 {
     fputs("Mika " MIKA_VERSION " - offline English speech to text\n\n"
-          "Usage: mika [--raw | --help | --version]\n\n"
+          "Usage: mika [--raw] [FILE]\n"
+          "       mika --help | --version\n\n"
           "Run mika, speak after 'Listening', then press Enter to transcribe.\n"
           "Esc or Ctrl+C cancels without printing a transcript.\n"
           "The default system microphone is used; select it in your OS sound settings.\n", stdout);
     printf("Recordings are kept in memory, capped at %u minutes, and never saved.\n",
            MIKA_MAX_SECONDS / 60u);
     fputs("At the limit Mika stops recording and transcribes automatically.\n\n"
+          "Give a WAV, FLAC or MP3 FILE to transcribe it instead of recording.\n"
+          "Files longer than 5 minutes are rejected. Once the model is downloaded,\n"
+          "files can be transcribed without an interactive terminal (scripts, cron).\n"
+          "Use 'mika -- FILE' for a file name that starts with '-'.\n\n"
           "The first run asks permission to download the fixed " MIKA_MODEL_SIZE_TEXT " English model.\n"
           "Later runs work offline. No account, setup command, or clipboard access.\n"
           "Only the transcript goes to stdout; status messages go to stderr.\n"
@@ -40,7 +46,7 @@ static int cancel_requested(void *userdata)
     struct Cancellation *cancel = userdata;
     if (mika_cancelled(NULL)) { cancel->result = 130; }
     /* Also consume keys queued while loading or doing synchronous inference. */
-    if (!cancel->result) { cancel->result = mika_terminal_poll_cancel(cancel->terminal); }
+    if (!cancel->result && cancel->terminal) { cancel->result = mika_terminal_poll_cancel(cancel->terminal); }
     return cancel->result != 0;
 }
 
@@ -92,8 +98,13 @@ int main(int argc, char **argv)
         puts("mika " MIKA_VERSION);
         return fflush(stdout) != 0 || ferror(stdout) ? 1 : 0;
     }
-    int raw = argc == 2 && strcmp(argv[1], "--raw") == 0;
-    if (argc != 1 && !raw) {
+    int raw = 0, options_ended = 0;
+    const char *file = NULL;
+    for (int i = 1; i < argc; ++i) {
+        const char *argument = argv[i];
+        if (!options_ended && strcmp(argument, "--") == 0) { options_ended = 1; continue; }
+        if (!options_ended && !raw && strcmp(argument, "--raw") == 0) { raw = 1; continue; }
+        if (!file && argument[0] && (options_ended || argument[0] != '-')) { file = argument; continue; }
         fputs("mika: unexpected argument. Run 'mika --help' for usage.\n", stderr);
         return 2;
     }
@@ -101,8 +112,9 @@ int main(int argc, char **argv)
         fputs("mika: cannot initialize cancellation handling.\n", stderr);
         return 1;
     }
+    /* A file needs no terminal: keys only add Esc cancellation and download consent. */
     MikaTerminal *terminal = mika_terminal_open();
-    if (!terminal) {
+    if (!terminal && !file) {
         fputs("mika: no controlling terminal. Run Mika from an interactive terminal.\n"
               "      Redirecting stdout (mika > notes.txt) is supported.\n", stderr);
         return 1;
@@ -110,12 +122,22 @@ int main(int argc, char **argv)
     struct Cancellation cancel = {terminal, 0};
     MikaEngine *engine = NULL;
     MikaAudio *audio = NULL;
+    float *file_samples = NULL;
+    const float *samples = NULL;
+    size_t frames = 0;
     char *model_path = NULL;
     const char *text = NULL;
     char *raw_copy = NULL, *formatted = NULL;
     int result = 1;
     int limit_reached = 0;
-    mika_terminal_discard_input(terminal);
+    if (terminal) { mika_terminal_discard_input(terminal); }
+    if (file) {
+        /* Reject unreadable files before asking to download or loading the model. */
+        mika_status_show("Reading audio file...");
+        result = mika_audio_file_load(file, &file_samples, &frames);
+        if (result) { goto done; }
+        samples = file_samples;
+    }
     mika_status_show("Starting...");
     result = mika_model_ensure(terminal, &model_path);
     if (result) { goto done; }
@@ -124,18 +146,22 @@ int main(int argc, char **argv)
     result = mika_engine_open(model_path, cancel_requested, &cancel, &engine);
     if (result) { goto done; }
     if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
-    result = mika_audio_start(&audio);
-    if (result) { goto done; }
-    if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
-    result = record_until_finished(audio, &cancel, &limit_reached);
-    mika_audio_stop(audio);
-    if (result) { goto done; }
-    if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
-    if (mika_audio_failed(audio)) {
-        mika_status_clear();
-        fputs("mika: microphone capture failed; no transcript produced.\n", stderr);
-        result = 1;
-        goto done;
+    if (!file) {
+        result = mika_audio_start(&audio);
+        if (result) { goto done; }
+        if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
+        result = record_until_finished(audio, &cancel, &limit_reached);
+        mika_audio_stop(audio);
+        if (result) { goto done; }
+        if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
+        if (mika_audio_failed(audio)) {
+            mika_status_clear();
+            fputs("mika: microphone capture failed; no transcript produced.\n", stderr);
+            result = 1;
+            goto done;
+        }
+        samples = mika_audio_samples(audio);
+        frames = mika_audio_frames(audio);
     }
     if (limit_reached) {
         char status[80];
@@ -144,7 +170,7 @@ int main(int argc, char **argv)
     } else {
         mika_status_show("Transcribing...");
     }
-    result = mika_engine_run(engine, mika_audio_samples(audio), mika_audio_frames(audio), &text);
+    result = mika_engine_run(engine, samples, frames, &text);
     if (cancel_requested(&cancel)) { result = cancel.result; }
     if (!result && !raw && text && text[strspn(text, " \t\r\n\v\f")]) {
         int formatting = 1;
@@ -162,6 +188,9 @@ int main(int argc, char **argv)
                 engine = NULL;
                 mika_audio_close(audio);
                 audio = NULL;
+                free(file_samples);
+                file_samples = NULL;
+                samples = NULL;
                 mika_status_show("Formatting...");
                 formatting = mika_punctuation_run(NULL, text, cancel_requested, &cancel, &formatted, &failure, &diagnostic);
             }
@@ -184,6 +213,7 @@ int main(int argc, char **argv)
     }
 done:
     mika_audio_close(audio);
+    free(file_samples);
     mika_status_clear();
     /* Restore the terminal before publishing output or final diagnostics. */
     mika_terminal_close(terminal);

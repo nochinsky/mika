@@ -88,7 +88,7 @@ add_library(mika_miniaudio STATIC "${miniaudio_SOURCE_DIR}/miniaudio.c")
 target_include_directories(mika_miniaudio SYSTEM PUBLIC "${miniaudio_SOURCE_DIR}")
 target_compile_definitions(mika_miniaudio PUBLIC
     MA_NO_ENGINE MA_NO_NODE_GRAPH MA_NO_RESOURCE_MANAGER MA_NO_GENERATION
-    MA_NO_ENCODING MA_NO_FLAC MA_NO_MP3 MA_NO_NULL)
+    MA_NO_ENCODING MA_NO_NULL)
 target_link_libraries(mika_miniaudio PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 if(UNIX)
     target_link_libraries(mika_miniaudio PUBLIC m)
@@ -100,7 +100,7 @@ endif()
 
 include(cmake/Core.cmake)
 
-add_library(mika_audio STATIC src/audio.c)
+add_library(mika_audio STATIC src/audio.c src/audio_file.c)
 target_link_libraries(mika_audio PUBLIC mika_pcm mika_miniaudio mika_platform)
 mika_warnings(mika_audio)
 
@@ -185,6 +185,12 @@ if(BUILD_TESTING)
     target_link_libraries(mika-download-test PRIVATE mika_model)
     mika_warnings(mika-download-test)
 
+    add_executable(mika-audio-file-unit tests/audio_file_unit.c)
+    target_link_libraries(mika-audio-file-unit PRIVATE mika_audio)
+    mika_warnings(mika-audio-file-unit)
+    add_test(NAME audio-file-unit COMMAND mika-audio-file-unit "${CMAKE_CURRENT_BINARY_DIR}/test-data/audio-file")
+    set_tests_properties(audio-file-unit PROPERTIES TIMEOUT 30)
+
     add_executable(mika-audio-devices tests/audio_devices.c)
     target_link_libraries(mika-audio-devices PRIVATE mika_miniaudio)
     mika_warnings(mika-audio-devices)
@@ -249,6 +255,12 @@ if(BUILD_TESTING)
                 "$<TARGET_FILE:mika-inference-test>" "${MIKA_TEST_MODEL}"
                 "${transcribe_SOURCE_DIR}/samples/jfk.wav")
             set_tests_properties(speech-admission PROPERTIES TIMEOUT 180)
+            if(NOT WIN32)
+                # The Windows model directory (%LOCALAPPDATA%) cannot be redirected per test.
+                add_test(NAME real-model-file COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/file_audio.py"
+                    "$<TARGET_FILE:mika>" "${MIKA_TEST_MODEL}" "${transcribe_SOURCE_DIR}/samples/jfk.wav")
+                set_tests_properties(real-model-file PROPERTIES TIMEOUT 300)
+            endif()
             add_test(NAME real-model-long COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/long_audio.py"
                 "$<TARGET_FILE:mika-inference-test>" "${MIKA_TEST_MODEL}"
                 "${transcribe_SOURCE_DIR}/samples/jfk.wav")

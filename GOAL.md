@@ -1,7 +1,8 @@
 # Scope
 
 Mika is a focused English dictation CLI for **Mac, Linux and Windows**:
-**run → speak → Enter → transcript on stdout → exit**. Mac support is experimental.
+**run → speak → Enter → transcript on stdout → exit**, or `mika FILE` for a
+recording of up to five minutes. Mac support is experimental.
 
 ## Priorities
 

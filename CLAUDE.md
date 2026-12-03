@@ -4,12 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What Mika is
 
-A one-shot, offline English dictation CLI (C17 + some C++17): **run → speak → Enter → transcript on stdout → exit**. Read `GOAL.md` (scope, priorities, non-goals) and `docs/architecture.md` before changing runtime behavior. `GOAL.md` says to fix observed problems, not add speculative options or abstractions. Non-goals include model menus, GPU requirements, LLM rewriting, clipboard access, simulated typing and config wizards.
+A one-shot, offline English dictation CLI (C17 + some C++17): **run → speak → Enter → transcript on stdout → exit**, or `mika [--raw] FILE` to transcribe a WAV/FLAC/MP3 file of up to 5 minutes. Read `GOAL.md` (scope, priorities, non-goals) and `docs/architecture.md` before changing runtime behavior. `GOAL.md` says to fix observed problems, not add speculative options or abstractions. Non-goals include model menus, GPU requirements, LLM rewriting, clipboard access, simulated typing and config wizards.
 
 These contracts must not change:
 - Transcript goes to stdout. Status and errors go to stderr, and status lines are hidden when stderr is redirected.
 - Exit codes: `0` ok/help/version, `1` operational error (including a lost terminal or failed write), `2` bad args, `3` no speech, `130` cancelled or download declined.
 - Enter finishes; Esc/Ctrl+C cancels and prints no transcript. Recording is capped at 5 minutes and kept only in memory.
+- File mode never opens the microphone and rejects (never truncates) files over 5 minutes. It runs without a terminal, but the model download always needs terminal consent.
 - No telemetry, uploads, saved recordings or background service. The only network access is the consented first-run model download.
 - Dictated text and inference exception messages never appear in diagnostics.
 - `--raw` skips only formatting. Speech admission (Silero) still runs and is still verified.
@@ -60,7 +61,7 @@ The runtime pipeline is orchestrated by `src/main.c`:
 1. `main.c` parses args and opens the controlling terminal. Help and version return before audio or inference is initialized.
 2. `model.c` asks for download consent on the terminal and downloads the Granite Speech GGUF over HTTPS. It publishes the file atomically and verifies its size and SHA-256 (via `verify.c`) on every launch. The model pin is in `src/model.h`.
 3. `engine.c` initializes the pinned transcribe.cpp CPU backend and verifies the bundled Silero VAD (pin in `src/speech_asset.h`).
-4. `audio.c` (miniaudio) and `pcm.c` capture mono 16 kHz float PCM.
+4. `audio.c` (miniaudio) and `pcm.c` capture mono 16 kHz float PCM. With a file argument, `audio_file.c` decodes it to the same format instead (before step 2, so bad files fail fast).
 5. Silero gates the recording, then Granite runs greedy CTC decoding.
 6. Capture and recognition resources are freed. Unless `--raw` is set, FullStop formatting runs next (`punctuation.c` guards plus `punctuation_backend.cpp`/`fullstop*.cpp` calling ONNX Runtime). If the formatter fails, Mika prints the raw text with a warning.
 

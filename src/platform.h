@@ -30,6 +30,11 @@ char *mika_path_join(const char *directory, const char *name);
 char *mika_model_directory(void);
 int mika_mkdirs(const char *directory);
 FILE *mika_fopen(const char *path, const char *mode);
+#ifdef _WIN32
+#include <stddef.h>
+/* UTF-16 copy of a UTF-8 path for wide Windows APIs, or NULL. Caller frees. */
+wchar_t *mika_wide_path(const char *text);
+#endif
 int mika_file_size(FILE *file, uint64_t *size);
 FILE *mika_temp_file(const char *destination, char **path);
 int mika_flush_file(FILE *file);

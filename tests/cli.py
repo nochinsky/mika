@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 
 MIKA = str(Path(sys.argv[1]).resolve())
 FIXTURE = str(Path(sys.argv[2]).resolve())
@@ -19,13 +20,13 @@ if os.name == "posix":
 
 
 class Arguments(unittest.TestCase):
-    def run_cli(self, *args, **options):
+    def run_cli(self, *args, executable=MIKA, **options):
         isolation = {"start_new_session": True} if os.name == "posix" else {
             # CREATE_NO_WINDOW can still supply a hidden console/CONIN$ handle.
             # DETACHED_PROCESS is the actual no-controlling-console condition.
             "creationflags": subprocess.DETACHED_PROCESS
         }
-        return subprocess.run([MIKA, *args], capture_output=True, timeout=10, **isolation, **options)
+        return subprocess.run([executable, *args], capture_output=True, timeout=10, **isolation, **options)
 
     def test_help(self):
         result = self.run_cli("--help")
@@ -53,7 +54,8 @@ class Arguments(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
 
     def test_unknown_argument_and_removed_setup(self):
-        for args in [("--unknown",), ("setup",), ("--help", "extra"), ("--punctuate",), ("--raw", "extra")]:
+        for args in [("--unknown",), ("--help", "extra"), ("--punctuate",), ("--raw", "--raw"),
+                     ("a.wav", "b.wav"), ("",), ("-x.wav",), ("--", "a.wav", "b.wav")]:
             result = self.run_cli(*args)
             self.assertEqual(result.returncode, 2)
             self.assertEqual(result.stdout, b"")
@@ -66,6 +68,61 @@ class Arguments(unittest.TestCase):
             self.assertEqual(result.stdout, b"")
             self.assertIn(b"no controlling terminal", result.stderr)
             self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def audio_file(self, name="talk.wav"):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / name
+        # Valid audio: full builds run this file through the real decoder.
+        with wave.open(str(path), "wb") as audio:
+            audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+            audio.writeframes(bytes(2 * 16000))
+        return str(path)
+
+    def test_file_is_transcribed_without_terminal_or_microphone(self):
+        path = self.audio_file()
+        # Audio errors prove the microphone is never opened in file mode.
+        env = {**os.environ, "MIKA_FIXTURE_AUDIO_ERROR": "1"}
+        for args in ((path,), ("--raw", path), (path, "--raw"), ("--", path), ("--raw", "--", path)):
+            result = self.run_cli(*args, env=env, executable=FIXTURE)
+            self.assertEqual((result.returncode, result.stdout),
+                             (0, ("Test transcript." + os.linesep).encode()), result.stderr)
+            self.assertNotIn(b"no controlling terminal", result.stderr)
+
+    def test_file_name_starting_with_dash_needs_separator(self):
+        folder = Path(self.audio_file("-talk.wav")).parent
+        self.assertEqual(self.run_cli("-talk.wav", executable=FIXTURE, cwd=folder).returncode, 2)
+        self.assertEqual(self.run_cli("--", "-talk.wav", executable=FIXTURE, cwd=folder).returncode, 0)
+
+    def test_file_failures_print_no_transcript(self):
+        path = self.audio_file()
+        for args, env, expected, message in [
+            (("missing.wav",), {}, 1, b"does not exist"),
+            ((path,), {"MIKA_FIXTURE_FILE_TOO_LONG": "1"}, 1, b"5-minute limit"),
+            ((path,), {"MIKA_FIXTURE_GATE_REJECT": "1"}, 3, b"No speech recognized"),
+            ((path,), {"MIKA_FIXTURE_INFERENCE_ERROR": "1"}, 1, b""),
+            ((path,), {"MIKA_FIXTURE_MODEL_ERROR": "1"}, 1, b""),
+        ]:
+            result = self.run_cli(*args, env={**os.environ, **env}, executable=FIXTURE)
+            self.assertEqual((result.returncode, result.stdout), (expected, b""), args)
+            self.assertIn(message, result.stderr)
+
+    @unittest.skipUnless(os.name == "posix", "the Windows model directory cannot be redirected")
+    def test_file_without_terminal_never_downloads_the_model(self):
+        path = self.audio_file()
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.run_cli(path, input=b"y\n",
+                                  env={**os.environ, "XDG_DATA_HOME": directory, "HOME": directory})
+            self.assertEqual((result.returncode, result.stdout), (1, b""))
+            self.assertIn(b"Run 'mika' once in an", result.stderr)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_missing_file_is_reported_before_model_consent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.run_cli("missing.wav", env={**os.environ, "XDG_DATA_HOME": directory, "HOME": directory})
+            self.assertEqual((result.returncode, result.stdout), (1, b""))
+            self.assertIn(b"does not exist", result.stderr)
+            self.assertNotIn(b"model", result.stderr)
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "XDG paths are Linux-specific")
     def test_xdg_paths_and_relative_fallback(self):
@@ -259,6 +316,23 @@ class Controls(unittest.TestCase):
                 process.send(key)
                 self.assertEqual(process.finish(), (130, b""))
                 self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_file_in_terminal_can_be_cancelled(self):
+        with tempfile.NamedTemporaryFile(suffix=".wav") as audio:
+            for key in (b"\x1b", b"\x03"):
+                process = TerminalProcess(binary=FIXTURE, args=(audio.name,),
+                                          env={"MIKA_FIXTURE_SLOW_INFERENCE": "1"})
+                self.addCleanup(process.close)
+                process.wait_for(b"Transcribing")
+                self.assertNotIn(b"Listening", process.messages)
+                process.send(key)
+                self.assertEqual(process.finish(), (130, b""))
+
+    def test_file_in_terminal_prints_transcript(self):
+        with tempfile.NamedTemporaryFile(suffix=".wav") as audio:
+            process = TerminalProcess(binary=FIXTURE, args=(audio.name,))
+            self.addCleanup(process.close)
+            self.assertEqual(process.finish(), (0, b"Test transcript.\n"))
 
     def test_broken_stdout_pipe_does_not_leave_terminal_raw(self):
         process = self.start()

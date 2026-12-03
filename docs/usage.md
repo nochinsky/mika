@@ -50,6 +50,20 @@ needs a terminal for keypresses, including when stdout is redirected. Pauses
 leave recording active. Cancellation during model loading or inference may take
 a moment to finish. SSH sessions use the remote machine's audio inputs.
 
+## Transcribing audio files
+
+Pass a file instead of speaking: `mika talk.wav > talk.txt`. Mika reads WAV,
+FLAC, and MP3, and converts any sample rate or channel count to the 16 kHz
+mono audio it transcribes. Files longer than five minutes are rejected rather
+than cut short. Other formats, such as M4A or Ogg, need converting first, for
+example with `ffmpeg -i memo.m4a memo.wav`.
+
+File mode never opens the microphone. It works without an interactive terminal,
+so it runs from scripts and scheduled jobs once the model is downloaded. If the
+model is missing, run `mika` once in a terminal to download it. In a terminal,
+Esc or Ctrl+C still cancels. Use `mika -- -name.wav` for a file name that starts
+with `-`.
+
 ## Microphone problems
 
 Mika records from your system's default input. Select the microphone in your OS
@@ -141,4 +155,9 @@ dictated text as a command.
 if text="$(mika)"; then
     printf '%s\n' "$text"
 fi
+
+# Transcribe every WAV file in a folder, skipping files with no speech.
+for file in recordings/*.wav; do
+    mika -- "$file" > "${file%.wav}.txt" || rm -f "${file%.wav}.txt"
+done
 ```

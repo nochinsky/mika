@@ -1,34 +1,38 @@
-## Mika v0.3.2 — terminal recovery and clearer diagnostics
+## Mika v0.4.0 — transcribe audio files
 
-This patch ships the reliability fixes developed after v0.3.1 for the offline
-English dictation CLI.
+Mika can now transcribe a recording as well as live dictation:
 
-### Runtime fixes
+```sh
+mika talk.wav > talk.txt
+```
 
-- Treat a lost controlling terminal as an operational failure (exit 1), including
-  during loading, recognition, formatting and model download. User cancellation
-  still returns 130 and publishes no transcript.
-- Preserve terminal cleanup when output pipes close on Linux/macOS. Broken pipes
-  become handled write failures instead of interrupting cleanup with SIGPIPE.
-- Consume queued cancellation keys during model download and discard incomplete
-  downloads on terminal failure.
-- Identify a failing formatter library/export with a bounded native loader
-  diagnostic. Controls and non-ASCII bytes are escaped; diagnostics exclude
-  dictated text and inference exception contents. Local paths may appear.
-  Formatting failures continue to keep the raw transcript with a warning.
+### New: file input
 
-### Build and distribution
+- `mika [--raw] FILE` transcribes a WAV, FLAC or MP3 file of up to five minutes,
+  at any sample rate or channel count. Other formats, such as M4A or Ogg, need
+  converting first, for example `ffmpeg -i memo.m4a memo.wav`.
+- Files go through the same speech detection, recognition and formatting as
+  dictation, with the same output and exit codes: the transcript on stdout,
+  `3` when there is no speech, and `--raw` to skip formatting.
+- Files longer than five minutes are rejected with an error rather than cut
+  short. Unreadable or unsupported files fail before the model is checked.
+- File mode never opens the microphone and needs no interactive terminal, so it
+  works from scripts and scheduled jobs once the model is downloaded. The model
+  download still asks for consent in a terminal; without one, Mika exits 1 and
+  asks for one interactive run. In a terminal, Esc or Ctrl+C still cancels.
+- Use `mika -- -name.wav` for a file name that starts with `-`.
 
-- Bound and consolidate build-time asset preparation, kill/reap timed-out workers
-  and retain recovery files if publication rollback fails.
-- Reject empty runtime files, linked executable/library roots, Windows junctions
-  and incomplete formatter notice inventories when packaging.
-- Validate all three platform archives, their checksums and embedded versions
-  together on ordinary CI runs before the separately gated tag publication.
-- Allow maintainers to publish from an explicit main-branch workflow run after
-  the same complete checks, without local Git credentials or rewriting tags.
-- Expand terminal, download, packaging and asset-preparation regressions and
-  clarify usage, validation and platform documentation.
+### Fixes
+
+- The Windows installer now replaces an existing app folder only when it carries
+  Mika's ownership markers, so it cannot overwrite unrelated data.
+
+### Build and documentation
+
+- Fetch ONNX Runtime headers and notices from the pinned NuGet package.
+- Rewrite the README and usage guide in plain language, with a terminal demo.
+- Run CI on an active macOS runner, test the real decoder on all three platforms
+  and add an end-to-end file transcription test with the real model.
 
 ### Update
 
@@ -53,11 +57,10 @@ curl -fsSL https://raw.githubusercontent.com/nochinsky/mika/main/install-macos.s
 ```
 
 The downloaded Granite speech model is reused. Check the update with
-`mika --version`, which should print `mika 0.3.2`.
+`mika --version`, which should print `mika 0.4.0`.
 
 Recognition can still mishear names, numbers and negations; review important
 output. Mac support remains experimental, and binaries remain ad-hoc signed
 rather than Developer ID-signed/notarized. See the
-[Mac guide](https://github.com/nochinsky/mika/blob/v0.3.2/docs/macos.md) for security
-approval and hardware acceptance limits. This patch does not establish a new
-natural-dictation accuracy benchmark.
+[Mac guide](https://github.com/nochinsky/mika/blob/v0.4.0/docs/macos.md) for security
+approval and hardware acceptance limits.

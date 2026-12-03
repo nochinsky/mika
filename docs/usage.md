@@ -33,7 +33,7 @@ files if restoration fails. Check your version with `mika --version`.
 
 | Variable | Use |
 | --- | --- |
-| `MIKA_VERSION` | Install a specific release, such as `v0.3.2`. |
+| `MIKA_VERSION` | Install a specific release, such as `v0.4.0`. |
 | `MIKA_REINSTALL=1` | Repair an existing installation without downloading the speech model again. |
 | `MIKA_ARCHIVE_PATH` | Install from a local archive with its adjacent `.sha256` file. |
 

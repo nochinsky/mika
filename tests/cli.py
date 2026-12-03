@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 
 MIKA = str(Path(sys.argv[1]).resolve())
 FIXTURE = str(Path(sys.argv[2]).resolve())
@@ -72,7 +73,10 @@ class Arguments(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         path = Path(directory.name) / name
-        path.write_bytes(b"fixture decoding ignores contents")
+        # Valid audio: full builds run this file through the real decoder.
+        with wave.open(str(path), "wb") as audio:
+            audio.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+            audio.writeframes(bytes(2 * 16000))
         return str(path)
 
     def test_file_is_transcribed_without_terminal_or_microphone(self):

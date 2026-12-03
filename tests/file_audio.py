@@ -6,6 +6,7 @@ into a private data directory; the original is never modified.
 """
 import array
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,6 +16,9 @@ import wave
 
 MIKA, MODEL, SAMPLE = [Path(arg).resolve() for arg in sys.argv[1:]]
 PHRASE = 'ask not what your country can do for you'
+# Mika looks for its pinned file name; CI stores the verified model under another.
+MODEL_FILE = re.search(r'#define MIKA_MODEL_FILE "([^"]+)"',
+                       (Path(__file__).resolve().parents[1] / 'src/model.h').read_text()).group(1)
 
 
 def model_directory(home):
@@ -54,9 +58,9 @@ with tempfile.TemporaryDirectory(prefix='Mika file audio ü ') as directory:
     models = model_directory(home)
     models.mkdir(parents=True)
     try:
-        os.link(MODEL, models / MODEL.name)
+        os.link(MODEL, models / MODEL_FILE)
     except OSError:
-        shutil.copy2(MODEL, models / MODEL.name)
+        shutil.copy2(MODEL, models / MODEL_FILE)
     converted = home / '-jfk 48k stereo.wav'
     stereo_48k(SAMPLE, converted)
 
@@ -77,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix='Mika file audio ü ') as directory:
     assert (result.returncode, result.stdout) == (3, ''), (result.returncode, result.stdout, result.stderr)
     print('PASS: silent file is no speech')
 
-    (models / MODEL.name).unlink()
+    (models / MODEL_FILE).unlink()
     result = run(home, str(SAMPLE))
     assert (result.returncode, result.stdout) == (1, ''), (result.returncode, result.stdout, result.stderr)
     assert "Run 'mika' once in an" in result.stderr, result.stderr

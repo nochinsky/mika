@@ -193,6 +193,12 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
         fprintf(stderr, "mika: cannot read model at %s. Check file permissions.\n", path);
         goto done;
     }
+    if (!terminal) {
+        /* Consent is only ever read from a terminal, never from stdin or a script. */
+        fputs("mika: the speech model is missing or incomplete. Run 'mika' once in an\n"
+              "      interactive terminal to download it, then retry.\n", stderr);
+        goto done;
+    }
     fprintf(stderr, "  Mika needs its English speech model (" MIKA_MODEL_SIZE_TEXT ").\n"
                     "  Location: %s\n"
                     "  Installation/replacement happens only after verification.\n"

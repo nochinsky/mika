@@ -1,5 +1,6 @@
 /* Test-only dependencies for the real main/platform code. No audio or network I/O. */
 #include "audio.h"
+#include "audio_file.h"
 #include "engine.h"
 #include "model.h"
 #include "pcm.h"
@@ -34,6 +35,30 @@ int mika_audio_start(MikaAudio **out)
     mika_atomic_set(&(*out)->pcm.frames, getenv("MIKA_FIXTURE_LIMIT") ? MIKA_MAX_FRAMES : 16000);
     return 0;
 }
+/* Opens the real path, so tests cover argument handling; decoding is tested
+   against real miniaudio in audio-file-unit. Never touches the microphone. */
+int mika_audio_file_load(const char *path, float **samples, size_t *frames)
+{
+    *samples = NULL;
+    *frames = 0;
+    FILE *file = mika_fopen(path, "rb");
+    if (!file) {
+        mika_status_clear();
+        fputs("mika: the audio file does not exist.\n", stderr);
+        return 1;
+    }
+    fclose(file);
+    if (getenv("MIKA_FIXTURE_FILE_TOO_LONG")) {
+        mika_status_clear();
+        fputs("mika: the audio file is longer than the 5-minute limit.\n", stderr);
+        return 1;
+    }
+    *samples = calloc(16000, sizeof(**samples));
+    if (!*samples) { return 1; }
+    *frames = 16000;
+    return 0;
+}
+
 int mika_audio_failed(MikaAudio *audio) { (void)audio; return getenv("MIKA_FIXTURE_DEVICE_LOST") != NULL; }
 size_t mika_audio_frames(MikaAudio *audio) { return mika_atomic_get(&audio->pcm.frames); }
 const float *mika_audio_samples(MikaAudio *audio) { return audio->pcm.samples; }

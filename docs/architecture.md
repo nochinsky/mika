@@ -13,7 +13,10 @@ Mika captures one recording, prints one transcript, and exits. The
    speech detector. Missing or damaged detector data stops dictation. Silero uses
    one thread, a 0.5 threshold, and no minimum speech duration.
 3. `audio.c` and `pcm.c` capture mono 16 kHz float PCM from the default input,
-   keeping up to five minutes in memory. Silero checks the original recording.
+   keeping up to five minutes in memory. With a file argument, `audio_file.c`
+   instead decodes WAV, FLAC, or MP3 to the same format before the model is
+   loaded, and rejects files over five minutes. File mode needs no terminal,
+   but the model download still needs terminal consent. Silero checks the original recording.
    Mika passes admitted audio to Granite verbatim.
 4. Granite decodes with greedy CTC collapse. Empty recognition and rejected
    non-speech return exit 3. An admission error returns 1. The pinned decoder
@@ -36,6 +39,7 @@ See the [Granite pin](../src/model.h) and [Silero pin](../src/speech_asset.h).
 | `verify.c` | Shared size and SHA-256 checks |
 | `model.c` | Consented HTTPS download and verified atomic model publication |
 | `assets.cpp` | Executable-relative payload paths, with rooted and traversing suffixes rejected |
+| `audio_file.c` | WAV, FLAC, and MP3 decoding to 16 kHz mono through miniaudio |
 | `engine.c` | Speech admission and recognition through the pinned transcribe API |
 | `punctuation*`, `fullstop*` | Formatting guards and native CPU inference bridge |
 

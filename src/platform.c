@@ -36,7 +36,7 @@ static BOOL WINAPI console_interrupt(DWORD type)
     return FALSE;
 }
 
-static wchar_t *wide_path(const char *text)
+wchar_t *mika_wide_path(const char *text)
 {
     int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, NULL, 0);
     if (!length) { errno = EINVAL; return NULL; }
@@ -169,7 +169,7 @@ char *mika_model_directory(void)
 
 FILE *mika_fopen(const char *path, const char *mode)
 {
-    wchar_t *wide = wide_path(path), *wide_mode = wide_path(mode);
+    wchar_t *wide = mika_wide_path(path), *wide_mode = mika_wide_path(mode);
     FILE *file = wide && wide_mode ? _wfopen(wide, wide_mode) : NULL;
     free(wide_mode);
     free(wide);
@@ -178,7 +178,7 @@ FILE *mika_fopen(const char *path, const char *mode)
 
 static int make_directory(const char *path)
 {
-    wchar_t *wide = wide_path(path);
+    wchar_t *wide = mika_wide_path(path);
     if (!wide) { return -1; }
     int result = _wmkdir(wide);
     free(wide);
@@ -187,7 +187,7 @@ static int make_directory(const char *path)
 
 static int is_directory(const char *path)
 {
-    wchar_t *wide = wide_path(path);
+    wchar_t *wide = mika_wide_path(path);
     struct _stat64 info;
     int result = wide && _wstat64(wide, &info) == 0 && (info.st_mode & _S_IFMT) == _S_IFDIR;
     free(wide);
@@ -211,7 +211,7 @@ FILE *mika_temp_file(const char *destination, char **path)
     for (unsigned i = 0; i < 100; ++i) {
         snprintf(*path, length, "%s.part.%lu.%llu.%u", destination,
                  (unsigned long)GetCurrentProcessId(), (unsigned long long)GetTickCount64(), i);
-        wchar_t *wide = wide_path(*path);
+        wchar_t *wide = mika_wide_path(*path);
         if (!wide) { break; }
         int fd = -1;
         errno_t result = _wsopen_s(&fd, wide, _O_CREAT | _O_EXCL | _O_WRONLY | _O_BINARY,
@@ -239,7 +239,7 @@ int mika_flush_file(FILE *file)
 
 int mika_remove_file(const char *path)
 {
-    wchar_t *wide = wide_path(path);
+    wchar_t *wide = mika_wide_path(path);
     int result = wide ? _wremove(wide) : -1;
     free(wide);
     return result;
@@ -247,7 +247,7 @@ int mika_remove_file(const char *path)
 
 int mika_replace_file(const char *source, const char *destination)
 {
-    wchar_t *from = wide_path(source), *to = wide_path(destination);
+    wchar_t *from = mika_wide_path(source), *to = mika_wide_path(destination);
     int result = from && to && MoveFileExW(from, to,
         MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) ? 0 : -1;
     free(to);
@@ -258,7 +258,7 @@ int mika_replace_file(const char *source, const char *destination)
 MikaFileLock *mika_lock_acquire(const char *directory)
 {
     char *path = mika_path_join(directory, ".download.lock");
-    wchar_t *wide = path ? wide_path(path) : NULL;
+    wchar_t *wide = path ? mika_wide_path(path) : NULL;
     MikaFileLock *lock = wide ? malloc(sizeof(*lock)) : NULL;
     free(path);
     if (!lock) { free(wide); return NULL; }

@@ -34,11 +34,8 @@ static int download_progress(void *userdata, curl_off_t total, curl_off_t curren
 {
     (void)total; (void)current; (void)upload_total; (void)uploaded;
     struct Download *download = userdata;
-    for (unsigned i = 0; download->terminal && i < 128 && !download->stop_result; ++i) {
-        int key = mika_terminal_key(download->terminal, 0);
-        if (key == MIKA_KEY_TIMEOUT) { break; }
-        if (key == 27 || key == 3) { download->stop_result = 130; }
-        if (key == MIKA_KEY_ERROR) { download->stop_result = 1; }
+    if (download->terminal && !download->stop_result) {
+        download->stop_result = mika_terminal_poll_cancel(download->terminal);
     }
     if (mika_cancelled(NULL) || download->stop_result) { return 1; }
     int percent = download->limit ? (int)(100.0 * (double)download->bytes / (double)download->limit) : 0;
@@ -196,7 +193,7 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
         fprintf(stderr, "mika: cannot read model at %s. Check file permissions.\n", path);
         goto done;
     }
-    fprintf(stderr, "  Mika needs its English speech model (279 MB).\n"
+    fprintf(stderr, "  Mika needs its English speech model (" MIKA_MODEL_SIZE_TEXT ").\n"
                     "  Location: %s\n"
                     "  Installation/replacement happens only after verification.\n"
                     "  Download now? [y/N] ", path);

@@ -21,6 +21,8 @@ void mika_status_clear(void);
 MikaTerminal *mika_terminal_open(void);
 int mika_terminal_key(MikaTerminal *terminal, unsigned timeout_ms);
 void mika_terminal_discard_input(MikaTerminal *terminal);
+/* Without blocking, consume queued keys: 130 for Esc/Ctrl+C, 1 for a lost terminal, else 0. */
+int mika_terminal_poll_cancel(MikaTerminal *terminal);
 void mika_terminal_close(MikaTerminal *terminal);
 
 /* All application paths are UTF-8, including on Windows. Caller frees strings. */

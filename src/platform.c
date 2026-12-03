@@ -514,6 +514,17 @@ void mika_status_clear(void)
     status_unlock();
 }
 
+int mika_terminal_poll_cancel(MikaTerminal *terminal)
+{
+    for (unsigned i = 0; i < 128; ++i) {
+        int key = mika_terminal_key(terminal, 0);
+        if (key == MIKA_KEY_TIMEOUT) { break; }
+        if (key == 27 || key == 3) { return 130; }
+        if (key == MIKA_KEY_ERROR) { return 1; }
+    }
+    return 0;
+}
+
 char *mika_path_join(const char *directory, const char *name)
 {
     size_t left = strlen(directory), right = strlen(name);

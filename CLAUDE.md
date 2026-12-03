@@ -1,0 +1,90 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What Mika is
+
+A one-shot, offline English dictation CLI (C17 + some C++17): **run → speak → Enter → transcript on stdout → exit**. Read `GOAL.md` (scope, priorities, non-goals) and `docs/architecture.md` before changing runtime behavior. `GOAL.md` says to fix observed problems, not add speculative options or abstractions. Non-goals include model menus, GPU requirements, LLM rewriting, clipboard access, simulated typing and config wizards.
+
+These contracts must not change:
+- Transcript goes to stdout. Status and errors go to stderr, and status lines are hidden when stderr is redirected.
+- Exit codes: `0` ok/help/version, `1` operational error (including a lost terminal or failed write), `2` bad args, `3` no speech, `130` cancelled or download declined.
+- Enter finishes; Esc/Ctrl+C cancels and prints no transcript. Recording is capped at 5 minutes and kept only in memory.
+- No telemetry, uploads, saved recordings or background service. The only network access is the consented first-run model download.
+- Dictated text and inference exception messages never appear in diagnostics.
+- `--raw` skips only formatting. Speech admission (Silero) still runs and is still verified.
+- The installed app must never require Python. Python is only for building and development.
+
+## Build
+
+Python 3.12+ is required at configure time, because CMake runs `scripts/fetch_speech_assets.py` and the FullStop conversion. Set up a local tools venv once:
+
+```sh
+python3 -m venv build-tools
+build-tools/bin/python -m pip install -r scripts/requirements-punctuation.txt
+```
+
+Linux:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$PWD/build-tools/bin/python"
+cmake --build build --parallel 4
+./build/bin/mika
+```
+
+For the Mac (arm64, Homebrew OpenSSL/curl) and Windows (vcpkg, `x64-windows-static`, static CRT) configure lines, see `CONTRIBUTING.md`. The first configure fetches pinned native sources, ONNX Runtime, Silero and FullStop weights. Prepared data is cached in the build dir. The runtime payload directories `punctuation/` and `speech/` must sit beside the executable.
+
+CMake options:
+- `MIKA_NATIVE_CPU=ON`: host-tuned build, not portable.
+- `MIKA_RELEASE_BUNDLE`: relocatable CPU-dispatched libs.
+- `MIKA_SANITIZERS=ON`: ASan/UBSan on Mika-owned code.
+- `MIKA_TEST_MODEL=/abs/path/model.gguf`: enables the opt-in real-model tests.
+
+## Tests
+
+The fast model-free suite needs no ML packages, weights or microphone. It uses its own CMake project in `tests/model-free/`, which reuses `cmake/Core.cmake` and `cmake/UnitTests.cmake`:
+
+```sh
+cmake -S tests/model-free -B build-model-free -DCMAKE_BUILD_TYPE=Release
+cmake --build build-model-free --parallel 4
+ctest --test-dir build-model-free --output-on-failure
+```
+
+To run the full suite in a normal build, use `ctest --test-dir build --output-on-failure`. Windows multi-config builds need `-C Release`. To run a single test, use `ctest --test-dir build -R '^cli$' --output-on-failure`. Test names are defined by `add_test` in `CMakeLists.txt` and `tests/model-free/CMakeLists.txt`.
+
+Tests are a mix of C/C++ unit executables (`tests/*_unit.*`, `tests/unit.c`) and Python driver scripts (`tests/*.py`). Many of the Python scripts (`cli`, `download`, `punctuation`, `installers`) receive built binary paths as arguments, so run them through ctest rather than directly. Installer and uninstaller tests are Linux-only, and the `macos-scripts` and `windows-console` tests are platform-gated. The default suite never downloads models or records audio. Benchmarks and microphone or private-recording checks are documented in `docs/validation.md`. Keep private recordings out of Git and CI.
+
+## Architecture
+
+The runtime pipeline is orchestrated by `src/main.c`:
+1. `main.c` parses args and opens the controlling terminal. Help and version return before audio or inference is initialized.
+2. `model.c` asks for download consent on the terminal and downloads the Granite Speech GGUF over HTTPS. It publishes the file atomically and verifies its size and SHA-256 (via `verify.c`) on every launch. The model pin is in `src/model.h`.
+3. `engine.c` initializes the pinned transcribe.cpp CPU backend and verifies the bundled Silero VAD (pin in `src/speech_asset.h`).
+4. `audio.c` (miniaudio) and `pcm.c` capture mono 16 kHz float PCM.
+5. Silero gates the recording, then Granite runs greedy CTC decoding.
+6. Capture and recognition resources are freed. Unless `--raw` is set, FullStop formatting runs next (`punctuation.c` guards plus `punctuation_backend.cpp`/`fullstop*.cpp` calling ONNX Runtime). If the formatter fails, Mika prints the raw text with a warning.
+
+Supporting modules:
+- `platform.c` wraps all Windows/POSIX differences: terminal, signals, files, locks and timing.
+- `assets.cpp` resolves payload paths relative to the executable and rejects rooted or traversing suffixes.
+
+CMake layout:
+- `cmake/Core.cmake` holds the shared Mika-owned static libs and `mika_warnings()`: `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`, or `/W4` on MSVC. Apply `mika_warnings()` to new targets.
+- `cmake/Speech.cmake` handles Silero asset provisioning.
+- `cmake/Formatting.cmake` covers ONNX Runtime and the `mika-fullstop` shared lib.
+
+Test doubles:
+- `tests/cli_stubs.c` links with `src/main.c` to build `mika-cli-fixture` with fake inference.
+- `tests/fake-transcribe/` provides fake transcribe headers for the model-free build.
+- `tests/punctuation_fake.cpp` is a fake formatter library.
+
+Build-time scripts:
+- `scripts/asset_io.py` is the shared bounded-HTTPS, verified-cache and rollback helper used by the `fetch_*` scripts.
+- `scripts/package.py` and the `check_*` scripts build and validate release archives, with exact payload and notice inventories.
+
+## Releases
+
+- Bump the version in both `CMakeLists.txt` and `vcpkg.json`, and update `.github/release-notes.md` and the relevant docs.
+- Release tags are immutable `vX.Y.Z`. Never rewrite or move a published tag.
+- CI (`.github/workflows/build.yml`) builds native macOS arm64, Linux x86-64 (glibc 2.35) and Windows x64. The publish step requires all three archives and their checksums.
+- Third-party model and dependency identities are pinned in source. Their notices are in `THIRD_PARTY_NOTICES.md` and `licenses/`, and `scripts/package.py` checks the notice inventory exactly.

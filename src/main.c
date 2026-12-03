@@ -20,7 +20,7 @@ static void help(void)
     printf("Recordings are kept in memory, capped at %u minutes, and never saved.\n",
            MIKA_MAX_SECONDS / 60u);
     fputs("At the limit Mika stops recording and transcribes automatically.\n\n"
-          "The first run asks permission to download the fixed 279 MB English model.\n"
+          "The first run asks permission to download the fixed " MIKA_MODEL_SIZE_TEXT " English model.\n"
           "Later runs work offline. No account, setup command, or clipboard access.\n"
           "Only the transcript goes to stdout; status messages go to stderr.\n"
           "Example: mika > notes.txt\n\n"
@@ -40,12 +40,7 @@ static int cancel_requested(void *userdata)
     struct Cancellation *cancel = userdata;
     if (mika_cancelled(NULL)) { cancel->result = 130; }
     /* Also consume keys queued while loading or doing synchronous inference. */
-    for (unsigned i = 0; i < 128 && !cancel->result; ++i) {
-        int key = mika_terminal_key(cancel->terminal, 0);
-        if (key == MIKA_KEY_TIMEOUT) { break; }
-        if (key == 27 || key == 3) { cancel->result = 130; }
-        if (key == MIKA_KEY_ERROR) { cancel->result = 1; }
-    }
+    if (!cancel->result) { cancel->result = mika_terminal_poll_cancel(cancel->terminal); }
     return cancel->result != 0;
 }
 

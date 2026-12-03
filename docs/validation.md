@@ -82,6 +82,8 @@ baseline in the same change.
 
 The first baseline (v0.4.0, Linux CI) is 6.5% word error rate on 2,191
 words, raw and formatted alike, with no lost negations or pipeline failures.
+On the number set it recognizes 63 of 68 numbers (93%), with 8.4% word error
+rate on those sentences.
 This is read speech by volunteers on ordinary microphones. It tracks
 regressions; it is not a measure of natural dictation, which the guided
 collector below covers.

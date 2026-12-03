@@ -286,6 +286,29 @@ jobs:
           python scripts/benchmark_pipeline.py --probe "$bin/mika-inference-test$suffix" \
             --model "$PWD/build/test-model.gguf" --sample "$PWD/build/_deps/transcribe-src/samples/jfk.wav" \
             --output build/pipeline-report.json
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.os == 'Linux'
+        id: accuracy-cache
+        with:
+          path: .accuracy-cache
+          key: accuracy-fleurs-en_us-test-d9c2e37b
+      - name: Accuracy on public speech, fail on regression (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          python scripts/fetch_accuracy_audio.py --cache .accuracy-cache --output build/accuracy
+          # The evaluator exits 1 on any pipeline failure; the baseline gate decides instead.
+          python scripts/evaluate_spoken.py --probe build/bin/mika-inference-test \
+            --model "$PWD/build/test-model.gguf" --manifest build/accuracy/manifest.json \
+            --output build/accuracy-report.json || echo "Evaluator reported failures; the gate decides."
+          python scripts/check_accuracy.py --report build/accuracy-report.json \
+            --baseline tests/accuracy_baseline.json
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && runner.os == 'Linux' && steps.accuracy-cache.outputs.cache-hit != 'true' && hashFiles('.accuracy-cache/fleurs-en_us-test.tar.gz') != ''
+        with:
+          path: .accuracy-cache
+          key: accuracy-fleurs-en_us-test-d9c2e37b
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

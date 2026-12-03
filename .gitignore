@@ -8,3 +8,4 @@ __pycache__/
 /.vcpkg-cache/
 /stage/
 /dist/
+/.accuracy-cache/

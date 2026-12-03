@@ -41,6 +41,37 @@ The `speech-admission` test rejects nine synthetic non-speech inputs, admits fiv
 public speech variants, and checks missing, truncated, and wrong-hash detector
 data in raw and default modes. It alters only temporary test payloads.
 
+## Accuracy on public speech
+
+Linux CI scores recognition on 100 fixed clips of read English from
+[FLEURS](https://huggingface.co/datasets/google/fleurs) (Conneau et al., 2022,
+CC BY 4.0): 50 female and 50 male readers, one clip per sentence, about 10
+seconds each. `scripts/select_accuracy_cases.py` chose them by a fixed rule
+before any result was seen. Sentences with digits are excluded for now, because
+spoken numbers have several valid spellings. The clips and their reference
+transcripts are listed in [accuracy_cases.json](../tests/accuracy_cases.json).
+The audio is downloaded from the pinned upstream archive and is not
+redistributed.
+
+```sh
+python3 scripts/fetch_accuracy_audio.py --cache .accuracy-cache --output build/accuracy
+python3 scripts/evaluate_spoken.py --probe build/bin/mika-inference-test \
+  --model "$model" --manifest build/accuracy/manifest.json --output build/accuracy-report.json
+python3 scripts/check_accuracy.py --report build/accuracy-report.json \
+  --baseline tests/accuracy_baseline.json
+```
+
+The first command downloads a 290 MB archive once and caches it. The check
+fails if raw or formatted word error rate rises by more than 0.5 percentage
+points over [the baseline](../tests/accuracy_baseline.json), if a clip newly
+loses a negation, or if pipeline or word-preservation failures increase. After
+an intended improvement, record the new numbers with `--record` and commit the
+baseline in the same change.
+
+This is read speech by volunteers on ordinary microphones. It tracks
+regressions; it is not a measure of natural dictation, which the guided
+collector below covers.
+
 ## File latency and memory
 
 Example using an existing Linux model cache:

@@ -1,8 +1,8 @@
 """Compare an evaluate_spoken.py report with the recorded accuracy baseline.
 
 Fails on a clear regression: word error rate (raw or formatted) more than
-TOLERANCE above the baseline, a clip newly flagged for a lost negation, or
-more pipeline/preservation failures. Improvements pass; record them with
+TOLERANCE above the baseline, a clip newly flagged for a lost negation, more
+numbers missed, or more pipeline/preservation failures. Improvements pass; record them with
 --record so later regressions are measured from the better number.
 Reads only aggregate numbers and case IDs; reports omit transcripts.
 """
@@ -14,14 +14,21 @@ TOLERANCE = 0.005  # 0.5 percentage points of word error rate.
 MODES = ('raw', 'formatted')
 
 
+def flags(case, mode, kind):
+    return [flag for flag in case.get(mode, {}).get('critical_review_flags', [])
+            if flag['label'].startswith(kind + ':')]
+
+
 def summarize(report):
     flagged = sorted({case['id'] for case in report['cases'] for mode in MODES
-                      if case.get(mode, {}).get('critical_review_flags')})
+                      if flags(case, mode, 'negation')})
     summary = report['summary']
     return {'manifest_sha256': report['manifest_sha256'],
             'cases': summary['cases'],
             'wer': {mode: summary[mode]['wer'] for mode in MODES},
             'negation_flagged_cases': flagged,
+            'numbers_missed': {mode: sum(len(flags(case, mode, 'number')) for case in report['cases'])
+                               for mode in MODES},
             'pipeline_or_preservation_failures': summary['pipeline_or_preservation_failures']}
 
 
@@ -39,6 +46,10 @@ def regressions(current, baseline):
     new_flags = sorted(set(current['negation_flagged_cases']) - set(baseline['negation_flagged_cases']))
     if new_flags:
         problems.append('negation newly lost in: ' + ', '.join(new_flags))
+    for mode in MODES:
+        now, before = current['numbers_missed'][mode], baseline.get('numbers_missed', {}).get(mode, 0)
+        if now > before:
+            problems.append(f'{mode}: {now} numbers missed, up from {before}')
     if current['pipeline_or_preservation_failures'] > baseline['pipeline_or_preservation_failures']:
         problems.append('pipeline or word-preservation failures rose from '
                         f"{baseline['pipeline_or_preservation_failures']} to "
@@ -55,9 +66,10 @@ def main():
     current = summarize(json.loads(args.report.read_text(encoding='utf-8')))
     def percent(value):
         return 'n/a' if value is None else f'{value:.2%}'
-    print(f"Accuracy on {current['cases']} public clips: raw WER {percent(current['wer']['raw'])}, "
+    print(f"Accuracy on {current['cases']} public clips ({args.report.name}): raw WER {percent(current['wer']['raw'])}, "
           f"formatted WER {percent(current['wer']['formatted'])}, "
           f"negation flags {len(current['negation_flagged_cases'])}, "
+          f"numbers missed {current['numbers_missed']['raw']} raw / {current['numbers_missed']['formatted']} formatted, "
           f"failures {current['pipeline_or_preservation_failures']}")
     if args.record:
         args.baseline.write_text(json.dumps(current, indent=1) + '\n', encoding='utf-8')

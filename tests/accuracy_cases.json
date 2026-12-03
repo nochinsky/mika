@@ -1,0 +1,706 @@
+{
+ "schema_version": 1,
+ "scope": "Public read speech for regression tracking, not natural dictation accuracy. Selected by scripts/select_accuracy_cases.py; never reselect after seeing results.",
+ "source": {
+  "dataset": "google/fleurs en_us test (CC BY 4.0)",
+  "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+  "tsv_sha256": "74c046239374deeb60fa63f258f907388093a32bcaa3140965f70ef05c79f7ca"
+ },
+ "cases": [
+  {
+   "id": "fleurs-1840-f",
+   "audio": "audio/3709475786289139797.wav",
+   "reference": "In many other cities of Italy and in the rest of the world, particularly in Poland, similar setups were made, which were viewed by a great number of people.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1818-f",
+   "audio": "audio/2372674739221720006.wav",
+   "reference": "People may not anticipate that patience and understanding are also necessary for travellers returning home.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1697-m",
+   "audio": "audio/18202947038243735021.wav",
+   "reference": "He has been unable to take the drugs needed to overcome his pain as they are banned from the Games.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1756-f",
+   "audio": "audio/12897153867514448386.wav",
+   "reference": "Late on Sunday, the United States President Donald Trump, in a statement delivered via the press secretary, announced US troops would be leaving Syria.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1828-f",
+   "audio": "audio/5204109021824689215.wav",
+   "reference": "A search of the Internet for 'Hostile environment course' will probably provide the address of a local company.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1858-m",
+   "audio": "audio/13447718337043682273.wav",
+   "reference": "Danielle Lantagne, a UN expert on the disease, stated the outbreak was likely caused by the peacekeepers.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1664-m",
+   "audio": "audio/13031516147694203229.wav",
+   "reference": "Swirl the two dry powders together and then, with clean wet hands, squeeze them into a ball.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1942-f",
+   "audio": "audio/8837680402159291933.wav",
+   "reference": "We make our houses from plants and make clothes from plants. Most foods that we eat are plants. Without plants, animals could not survive.",
+   "critical_checks": [
+    {
+     "label": "negation: without",
+     "expected": "without"
+    },
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1976-f",
+   "audio": "audio/17559567402304106195.wav",
+   "reference": "Middle order batsmen, Sachin Tendulkar and Rahul Dravid, performed well and made a hundred-run partnership.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1726-f",
+   "audio": "audio/6824515440136565318.wav",
+   "reference": "Field trips are a large part of any classroom. Quite often a teacher would love to take her students places to which a bus trip is not an option.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1940-m",
+   "audio": "audio/5910253289107526048.wav",
+   "reference": "All things considered, we should not be surprised if our own ancestors solved their \"protein problem\" in somewhat the same way that chimps on the savanna do today.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1687-m",
+   "audio": "audio/221216034074176262.wav",
+   "reference": "Segregation and recombination shuffle variation back and forth between the two pools with each generation.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1876-f",
+   "audio": "audio/10323357556845456822.wav",
+   "reference": "The Northern Marianas emergency management office said that there were no damages reported in the nation.",
+   "critical_checks": [
+    {
+     "label": "negation: no",
+     "expected": "no"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1777-f",
+   "audio": "audio/3083929122891715513.wav",
+   "reference": "Ottawa is Canada's charming, bilingual capital and features an array of art galleries and museums that showcase Canada's past and present.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1903-f",
+   "audio": "audio/14076834086577911298.wav",
+   "reference": "When all available resources are effectively used across the functional departments of an organization, creativity and ingenuity can transpire.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1973-f",
+   "audio": "audio/6774385073956642067.wav",
+   "reference": "But being placed in the \"high tropics\" just a few degrees north of equator you will need to deal with both heat (always) and strong sun (when the sky is clear, more rarely).",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1845-m",
+   "audio": "audio/2784225427893440291.wav",
+   "reference": "In a carriage, they traveled back to Paris surrounded by a mob of people screaming and shouting threats against the King and Queen.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1833-f",
+   "audio": "audio/727761988624859269.wav",
+   "reference": "Aristotle, a philosopher, theorised that everything is made up of a mixture of one or more of four elements. They were earth, water, air, and fire.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1822-f",
+   "audio": "audio/14212778709566873555.wav",
+   "reference": "The Moroccan sultan rebuilt the city as Daru l-Badya and it was given the name Casablanca by Spanish traders who established trading bases there.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1930-m",
+   "audio": "audio/1261572251451962704.wav",
+   "reference": "Six hostages, including the children and elderly, were released early, as were the Filipino photographers.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1819-m",
+   "audio": "audio/5407053594615190090.wav",
+   "reference": "Ancient China had a unique way of showing different time periods; each stage of China or each family that was in power was a distinctive dynasty.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1673-f",
+   "audio": "audio/2939761992885557861.wav",
+   "reference": "During the Revolutionary War, the thirteen states first formed a weak central government—with the Congress being its only component—under the Articles of Confederation.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1892-m",
+   "audio": "audio/7266355212113564962.wav",
+   "reference": "This is the place the British colonisers took as their own and so if you are looking for evidence of the territory's colonial past, this is a good place to start.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1717-f",
+   "audio": "audio/10933070083389897676.wav",
+   "reference": "Due to the underwater topology the return flow is concentrated at a few deeper sections, and a fast current to deep water may form there.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1821-f",
+   "audio": "audio/6701991686450020774.wav",
+   "reference": "The correlation between brain pathology and behaviour supports scientists in their research.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1762-f",
+   "audio": "audio/17567046183557458641.wav",
+   "reference": "The disease is carried by pigs, which then migrates to humans through mosquitos.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1830-f",
+   "audio": "audio/3866409166763965048.wav",
+   "reference": "The ruling party, South West Africa People's Organisation (SWAPO), also retained a majority in the parliamentary elections.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1670-m",
+   "audio": "audio/2508559905589212221.wav",
+   "reference": "Their thermal behavior is not as steady as large caves on Earth that often maintain a fairly constant temperature, but it is consistent with these being deep holes in the ground,\" said Glen Cushing of the United States Geological Survey (USGS) Astrogeology Team and of Northern Arizona University located in Flagstaff, Arizona.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1966-m",
+   "audio": "audio/776561182148076732.wav",
+   "reference": "The commission was Martelly's response to widespread anti-regime protests that started in October.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1935-m",
+   "audio": "audio/5106380017322065030.wav",
+   "reference": "However, that is not true. Although there is something written on the back of the document, it is not a treasure map.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1884-f",
+   "audio": "audio/13029464143980259888.wav",
+   "reference": "In particular, it is claimed that one can detect whether a person is lying by interpreting micro-expressions correctly.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-2003-f",
+   "audio": "audio/3794657101809943148.wav",
+   "reference": "To get the best views of Hong Kong, leave the island and head for the Kowloon waterfront opposite.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1872-f",
+   "audio": "audio/2642023010607031328.wav",
+   "reference": "During the struggle for independence organised by the Mau movement, a peaceful gathering in the town resulted in the killing of the paramount chief Tupua Tamasese Lealofi III.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1690-m",
+   "audio": "audio/13542330409815692480.wav",
+   "reference": "We agree with the USOC's statement that the interests of our athletes and clubs, and their sport, may be better served by moving forward with meaningful change within our organization, rather than decertification.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1698-m",
+   "audio": "audio/11966709226632417907.wav",
+   "reference": "Everything in the Universe is made of matter. All matter is made of tiny particles called atoms.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1961-m",
+   "audio": "audio/916168198524353904.wav",
+   "reference": "One of the most common methods used to illustrate the importance of socialization is to draw upon the few unfortunate cases of children who were, through neglect, misfortune, or wilful abuse, not socialized by adults while they were growing up.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1967-f",
+   "audio": "audio/6507390080013738113.wav",
+   "reference": "Layton had asked for changes to the conservatives' environmental bill during the meeting with the PM, asking for a \"thorough and complete rewriting\" of the Conservative party's environmental bill.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1836-f",
+   "audio": "audio/16010170383637871536.wav",
+   "reference": "People have known about basic chemical elements such as gold, silver, and copper from antiquity, as these can all be discovered in nature in native form and are relatively simple to mine with primitive tools.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1888-f",
+   "audio": "audio/9099003922402856523.wav",
+   "reference": "Re-entry shock comes on sooner than culture shock (there's less of a honeymoon phase), lasts longer, and can be more severe.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1708-f",
+   "audio": "audio/5153770112137332001.wav",
+   "reference": "Huhne has resigned and he will be replaced in the Cabinet by Ed Davey MP. Norman Lamb MP is expected to take the Business Minister job Davey is vacating.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1900-f",
+   "audio": "audio/3922043533653727350.wav",
+   "reference": "In fact, it is not easy to find at all even if one knew it existed. Once inside the cave, it is a total isolation.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1771-m",
+   "audio": "audio/17824557748066874904.wav",
+   "reference": "Remember that even though music on the main stages may have finished, there may be sections of the festival that will keep playing music until late into the night.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1879-m",
+   "audio": "audio/6306322369645218273.wav",
+   "reference": "One can only wonder what the keyboard will become when something newer comes along.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1890-f",
+   "audio": "audio/14472713183013529731.wav",
+   "reference": "Most modern research telescopes are enormous facilities in remote areas with favorable atmospheric conditions.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1889-f",
+   "audio": "audio/12820699144181559822.wav",
+   "reference": "It has brought us the train, the car, and many other transportation devices.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-2004-f",
+   "audio": "audio/13824971935266428986.wav",
+   "reference": "The same month saw another airliner overrun a runway at Mashhad and strike a wall, killing seventeen.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1965-m",
+   "audio": "audio/4130846879604713113.wav",
+   "reference": "They are almost all sandy beaches with safe swimming, and most have shade provided by pohutukawa trees.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1663-f",
+   "audio": "audio/6603783905885843777.wav",
+   "reference": "Cochamó Valley - Chile's premier climbing destination, known as the Yosemite of South America, with a variety of granite big walls and crags.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1689-m",
+   "audio": "audio/14328568808003469713.wav",
+   "reference": "Europe is a continent that is relatively small but with many independent countries. Under normal circumstances, travelling through multiple countries would mean having to go through visa applications and passport control multiple times.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1755-f",
+   "audio": "audio/8065205721681723081.wav",
+   "reference": "One bomb exploded outside the governor general's office.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1662-m",
+   "audio": "audio/10614481583312370701.wav",
+   "reference": "Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table.",
+   "critical_checks": [
+    {
+     "label": "negation: don't",
+     "expected": "don't",
+     "acceptable": [
+      "do not"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Alloys are basically a mixture of two or more metals. do not forget that there are many elements on the periodic table."
+   ]
+  },
+  {
+   "id": "fleurs-1691-m",
+   "audio": "audio/12382404601461539160.wav",
+   "reference": "On some routes, the larger companies have their own planes, but for other routes and smaller firms there was a problem.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1902-m",
+   "audio": "audio/5381110210154713971.wav",
+   "reference": "He was initially hospitalised in the James Paget Hospital in Great Yarmouth.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1798-m",
+   "audio": "audio/1218355507714944126.wav",
+   "reference": "In its early days, the show was featured solely at the long-running internet radio site TogiNet Radio, a site focused on talk radio.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1886-f",
+   "audio": "audio/7147508536410384136.wav",
+   "reference": "Ancient cultures and tribes began to keep them for easy access to milk, hair, meat, and skins.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1896-f",
+   "audio": "audio/12230326991067783666.wav",
+   "reference": "USA Gymnastics and the USOC have the same goal — making the sport of gymnastics, and others, as safe as possible for athletes to follow their dreams in a safe, positive and empowered environment.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1785-f",
+   "audio": "audio/7411546787616977704.wav",
+   "reference": "Scaffolding is not a method of learning but rather an aid that provides support to individuals whom are undergoing a new learning experience such as using a new computer program or beginning a new project.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1939-m",
+   "audio": "audio/13362021168025680919.wav",
+   "reference": "Also after the Revolution occupations were open to all male applicants allowing the most ambitious and successful to succeed.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1843-f",
+   "audio": "audio/16545276994853978309.wav",
+   "reference": "Professor Pamela Ferguson of the University of Dundee notes \"journalists do seem to be walking a dangerous line if publishing photos etc of suspects.\"",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1954-f",
+   "audio": "audio/16989675193715509568.wav",
+   "reference": "Their disciplined defence, ball handling skills and excellent team work made them stand out and it was clear that this was the team to beat.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1714-m",
+   "audio": "audio/3005219570158977238.wav",
+   "reference": "The satellite was sent into space by a rocket. Scientists use telescopes in space because the Earth’s atmosphere distorts some of our light and view.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1831-m",
+   "audio": "audio/11781376959217630586.wav",
+   "reference": "The Plitvice Lakes national park is heavily forested, mainly with beech, spruce, and fir trees, and features a mixture of Alpine and Mediterranean vegetation.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1713-f",
+   "audio": "audio/7733319748371867842.wav",
+   "reference": "While Goma is reasonably safe, any visits outside of Goma should be researched to understand the state of the fighting that persists in the North Kivu province.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1978-m",
+   "audio": "audio/13128254958003826368.wav",
+   "reference": "For the Springboks, it ended a five-match losing streak.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1847-f",
+   "audio": "audio/17722393517246760407.wav",
+   "reference": "He was greeted by Singapore's Deputy Prime Minister Wong Kan Seng and discussed trade and terrorism issues with the Singapore Prime Minister Lee Hsien Loong.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1820-f",
+   "audio": "audio/2786302614981736925.wav",
+   "reference": "People now write messages on computer screens, never having to come close to a sharpener.",
+   "critical_checks": [
+    {
+     "label": "negation: never",
+     "expected": "never"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-2006-f",
+   "audio": "audio/14384731673566706407.wav",
+   "reference": "Elements like calcium and potassium are considered metals. Of course, there are also metals like silver and gold.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1919-f",
+   "audio": "audio/14643126700888487830.wav",
+   "reference": "The city is also the base to climb the Nyiragongo volcano along with some of the cheapest Mountain Gorilla tracking in Africa.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1958-f",
+   "audio": "audio/2013850546771709559.wav",
+   "reference": "The city is in stark contrast to the rest of the country's cities, because it has more of an Arabic flair than of an African.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1783-m",
+   "audio": "audio/8395660467583137383.wav",
+   "reference": "Regional and seasonal severe weather phenomena include blizzards, snowstorms, ice storms, and dust storms.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1838-f",
+   "audio": "audio/16234809612157196531.wav",
+   "reference": "The Great Pyramid at Giza is the only one of the seven wonders that is still standing today.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1787-m",
+   "audio": "audio/1559267283424963143.wav",
+   "reference": "Blogging is a tool that inspires collaboration, and encourages students to extend learning well beyond the traditional school day.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1731-m",
+   "audio": "audio/7546471028199266685.wav",
+   "reference": "In the archipelagos and lakes you do not necessarily need a yacht.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1677-f",
+   "audio": "audio/1731561740051730459.wav",
+   "reference": "Today, the only insects that cannot fold back their wings are dragon flies and mayflies.",
+   "critical_checks": [
+    {
+     "label": "negation: cannot",
+     "expected": "cannot"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1938-m",
+   "audio": "audio/17392214165625498386.wav",
+   "reference": "The hospital has followed protocol for infection control, including separating the patient from others to prevent possible infection of others.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1764-f",
+   "audio": "audio/6620311002113327699.wav",
+   "reference": "The number of people present was so large that it was not possible for everybody to gain access to the funeral in St. Peter's Square.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1789-m",
+   "audio": "audio/10768814098664478369.wav",
+   "reference": "The other nominations include Best Picture, Director, Cinematography, Costume Design, Film-editing, Original Score, Production Design, Sound Editing, Sound Mixing and Original Screenplay.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1921-f",
+   "audio": "audio/14115239728007650784.wav",
+   "reference": "On the other hand, icy and snowy conditions are normal in many countries, and traffic goes on mostly uninterrupted all year round.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1675-f",
+   "audio": "audio/6817878979697223927.wav",
+   "reference": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1703-f",
+   "audio": "audio/7705168054572226609.wav",
+   "reference": "Martelly swore in a new Provisional Electoral Council (CEP) of nine members yesterday.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1788-m",
+   "audio": "audio/14960809846091330730.wav",
+   "reference": "USA Gymnastics supports the United States Olympic Committee's letter and accepts the absolute need of the Olympic family to promote a safe environment for all of our athletes.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1857-m",
+   "audio": "audio/4103166808026076685.wav",
+   "reference": "He added that \"they should not, however, be asked to take on obligations that go beyond their development stage, responsibility and capabilities.\"",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1666-f",
+   "audio": "audio/13875708868701082683.wav",
+   "reference": "You may also wish to consult the advice of governments other than your own, but their advice is designed for their citizens.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1933-f",
+   "audio": "audio/17202654907652316758.wav",
+   "reference": "Finally, there are many small cats (including loose pet cats) that eat the far more numerous small prey like insects, rodents, lizards, and birds.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1952-m",
+   "audio": "audio/6434859821714227491.wav",
+   "reference": "Anyone who's going to drive at high latitudes or over mountain passes should consider the possibility of snow, ice, or freezing temperatures.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1993-m",
+   "audio": "audio/1701461929359257439.wav",
+   "reference": "The tenth named storm of the Atlantic Hurricane season, Subtropical Storm Jerry, formed in the Atlantic Ocean today.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1676-m",
+   "audio": "audio/9544943042431649615.wav",
+   "reference": "As with all South African National Parks, there are daily conservation and entry fees for the park.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1816-m",
+   "audio": "audio/8268356342449509719.wav",
+   "reference": "Duvall, who is married with two adult children, did not leave a big impression on Miller, to whom the story was related.",
+   "critical_checks": [
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ]
+  },
+  {
+   "id": "fleurs-1917-m",
+   "audio": "audio/13049690085129854387.wav",
+   "reference": "Several large television screens were installed in various places in Rome to let the people watch the ceremony.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1801-m",
+   "audio": "audio/1242235796224521830.wav",
+   "reference": "The parade of buildings that make the Hong Kong skyline has been likened to a glittering bar chart that is made apparent by the presence of the waters of Victoria Harbour.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1897-m",
+   "audio": "audio/10861831846737909528.wav",
+   "reference": "In the north the region is bounded by the Sahel, and in the south and west by the Atlantic Ocean.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1720-m",
+   "audio": "audio/1800879378797955911.wav",
+   "reference": "The hot chocolate is up to Belgian standards. Fruit juices are pricey but excellent.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1817-m",
+   "audio": "audio/17289442889985927678.wav",
+   "reference": "The Schengen zone, however, works somewhat like one country in this respect.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1962-m",
+   "audio": "audio/7528221290776312797.wav",
+   "reference": "The pH level is indicated by the amount of Hydrogen (the H in pH) ions in the tested chemical.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1867-m",
+   "audio": "audio/9906376183448922344.wav",
+   "reference": "Plants make oxygen which humans breathe, and they take in carbon-dioxide which humans exhale (that is, breathe out).",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1825-m",
+   "audio": "audio/12782801286775256949.wav",
+   "reference": "If you want to be close to the action you're going to have to get in early to get a camping site close to the music.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-2005-m",
+   "audio": "audio/10471564175308895403.wav",
+   "reference": "But there are a lot of things about birds that still look like a dinosaur.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-2009-m",
+   "audio": "audio/17120997777600226051.wav",
+   "reference": "The most readily accessible plant resources would have been the proteins accessible in leaves and legumes, but these are hard for primates like us to digest unless they are cooked.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1784-m",
+   "audio": "audio/14572481585322233862.wav",
+   "reference": "Greenland was settled sparsely. In the Norse sagas they say that Erik the Red was exiled from Iceland for murder, and when travelling further west, found Greenland and named it Greenland.",
+   "critical_checks": []
+  },
+  {
+   "id": "fleurs-1688-m",
+   "audio": "audio/3039867296204116367.wav",
+   "reference": "The job of navies has traditionally been to ensure that your country maintains the ability to move your people and goods, while at the same time, interfering with your enemy's ability to move his people and goods.",
+   "critical_checks": []
+  }
+ ]
+}

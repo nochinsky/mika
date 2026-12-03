@@ -56,7 +56,7 @@ def verified(path, size, digest):
     return sha.hexdigest() == digest
 
 
-def fetch(cache, name, spec):
+def fetch(cache, name, spec, timeout=DOWNLOAD_TIMEOUT):
     url, size, digest = spec
     if not url.startswith('https://'):
         raise ValueError('HTTPS required')
@@ -66,7 +66,7 @@ def fetch(cache, name, spec):
         return destination
     print('Fetching pinned asset:', name, flush=True)
     opener = urllib.request.build_opener(NoRedirect())
-    deadline = time.monotonic() + DOWNLOAD_TIMEOUT
+    deadline = time.monotonic() + timeout
     with tempfile.NamedTemporaryFile(dir=cache, delete=False) as output:
         temporary = Path(output.name)
         try:

@@ -1,0 +1,1216 @@
+{
+ "schema_version": 1,
+ "scope": "Public read speech for regression tracking, not natural dictation accuracy. Selected by scripts/select_accuracy_cases.py; never reselect after seeing results.",
+ "source": {
+  "dataset": "google/fleurs en_us test (CC BY 4.0)",
+  "revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+  "tsv_sha256": "74c046239374deeb60fa63f258f907388093a32bcaa3140965f70ef05c79f7ca"
+ },
+ "cases": [
+  {
+   "id": "fleurs-num-1800-f",
+   "audio": "audio/5131184112261114926.wav",
+   "reference": "The bridge is scheduled to be fully operational in September 2017, when the Brazilian customs checkpoints are expected to be finished.",
+   "critical_checks": [
+    {
+     "label": "number: 2017",
+     "expected": "2017",
+     "acceptable": [
+      "two thousand seventeen",
+      "twenty seventeen",
+      "two thousand and seventeen"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "The bridge is scheduled to be fully operational in September two thousand seventeen, when the Brazilian customs checkpoints are expected to be finished.",
+    "The bridge is scheduled to be fully operational in September twenty seventeen, when the Brazilian customs checkpoints are expected to be finished.",
+    "The bridge is scheduled to be fully operational in September two thousand and seventeen, when the Brazilian customs checkpoints are expected to be finished."
+   ]
+  },
+  {
+   "id": "fleurs-num-1795-m",
+   "audio": "audio/9490718340956113423.wav",
+   "reference": "Since 1988, ballot boxes must be transparent so that voters and observers can witness that no envelopes are present at the start of the vote and that no envelopes are added except those of the duly counted and authorized voters.",
+   "critical_checks": [
+    {
+     "label": "number: 1988",
+     "expected": "1988",
+     "acceptable": [
+      "one thousand nine hundred eighty eight",
+      "nineteen eighty eight",
+      "one thousand nine hundred and eighty eight",
+      "one thousand nine hundred eighty-eight",
+      "nineteen eighty-eight",
+      "one thousand nine hundred and eighty-eight"
+     ]
+    },
+    {
+     "label": "negation: no",
+     "expected": "no"
+    }
+   ],
+   "acceptable_references": [
+    "Since one thousand nine hundred eighty eight, ballot boxes must be transparent so that voters and observers can witness that no envelopes are present at the start of the vote and that no envelopes are added except those of the duly counted and authorized voters.",
+    "Since nineteen eighty eight, ballot boxes must be transparent so that voters and observers can witness that no envelopes are present at the start of the vote and that no envelopes are added except those of the duly counted and authorized voters.",
+    "Since one thousand nine hundred and eighty eight, ballot boxes must be transparent so that voters and observers can witness that no envelopes are present at the start of the vote and that no envelopes are added except those of the duly counted and authorized voters.",
+    "Since one thousand nine hundred eighty-eight, ballot boxes must be transparent so that voters and observers can witness that no envelopes are present at the start of the vote and that no envelopes are added except those of the duly counted and authorized voters.",
+    "Since nineteen eighty-eight, ballot boxes must be transparent so that voters and observers can witness that no envelopes are present at the start of the vote and that no envelopes are added except those of the duly counted and authorized voters.",
+    "Since one thousand nine hundred and eighty-eight, ballot boxes must be transparent so that voters and observers can witness that no envelopes are present at the start of the vote and that no envelopes are added except those of the duly counted and authorized voters."
+   ]
+  },
+  {
+   "id": "fleurs-num-1904-m",
+   "audio": "audio/16685618834972658685.wav",
+   "reference": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year.",
+   "critical_checks": [
+    {
+     "label": "number: 25",
+     "expected": "25",
+     "acceptable": [
+      "twenty five",
+      "twenty-five"
+     ]
+    },
+    {
+     "label": "number: 30",
+     "expected": "30",
+     "acceptable": [
+      "thirty"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "However, due to the slow communication channels, styles in the west could lag behind by twenty five to thirty year.",
+    "However, due to the slow communication channels, styles in the west could lag behind by twenty-five to thirty year."
+   ]
+  },
+  {
+   "id": "fleurs-num-1852-m",
+   "audio": "audio/17991438134494400884.wav",
+   "reference": "Appropriate use of blogs \"can empower students to become more analytical and critical; through actively responding to Internet materials, students can define their positions in the context of others' writings as well as outline their own perspectives on particular issues (Oravec, 2002).",
+   "critical_checks": [
+    {
+     "label": "number: 2002",
+     "expected": "2002",
+     "acceptable": [
+      "two thousand two",
+      "two thousand and two"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Appropriate use of blogs \"can empower students to become more analytical and critical; through actively responding to Internet materials, students can define their positions in the context of others' writings as well as outline their own perspectives on particular issues (Oravec, two thousand two).",
+    "Appropriate use of blogs \"can empower students to become more analytical and critical; through actively responding to Internet materials, students can define their positions in the context of others' writings as well as outline their own perspectives on particular issues (Oravec, two thousand and two)."
+   ]
+  },
+  {
+   "id": "fleurs-num-1805-f",
+   "audio": "audio/14396239747345303015.wav",
+   "reference": "Scotturb Bus 403 travels regularly to Sintra, stopping at Cabo da Roca.",
+   "critical_checks": [
+    {
+     "label": "number: 403",
+     "expected": "403",
+     "acceptable": [
+      "four hundred three",
+      "four hundred and three"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Scotturb Bus four hundred three travels regularly to Sintra, stopping at Cabo da Roca.",
+    "Scotturb Bus four hundred and three travels regularly to Sintra, stopping at Cabo da Roca."
+   ]
+  },
+  {
+   "id": "fleurs-num-1951-f",
+   "audio": "audio/6909856093066898902.wav",
+   "reference": "In 2002 Goma was destroyed by lava from the Nyiragongo volcano which buried most of the town’s streets, particularly the town centre.",
+   "critical_checks": [
+    {
+     "label": "number: 2002",
+     "expected": "2002",
+     "acceptable": [
+      "two thousand two",
+      "two thousand and two"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "In two thousand two Goma was destroyed by lava from the Nyiragongo volcano which buried most of the town’s streets, particularly the town centre.",
+    "In two thousand and two Goma was destroyed by lava from the Nyiragongo volcano which buried most of the town’s streets, particularly the town centre."
+   ]
+  },
+  {
+   "id": "fleurs-num-1701-f",
+   "audio": "audio/163369145011818208.wav",
+   "reference": "Goats seem to have been first domesticated roughly 10,000 years ago in the Zagros Mountains of Iran.",
+   "critical_checks": [
+    {
+     "label": "number: 10,000",
+     "expected": "10,000",
+     "acceptable": [
+      "10000",
+      "ten thousand"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Goats seem to have been first domesticated roughly 10000 years ago in the Zagros Mountains of Iran.",
+    "Goats seem to have been first domesticated roughly ten thousand years ago in the Zagros Mountains of Iran."
+   ]
+  },
+  {
+   "id": "fleurs-num-2007-m",
+   "audio": "audio/13295416245066118625.wav",
+   "reference": "The U.S. Corps of Engineers estimated that 6 inches of rainfall could breach the previously damaged levees.",
+   "critical_checks": [
+    {
+     "label": "number: 6",
+     "expected": "6",
+     "acceptable": [
+      "six"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "The U.S. Corps of Engineers estimated that six inches of rainfall could breach the previously damaged levees."
+   ]
+  },
+  {
+   "id": "fleurs-num-1960-f",
+   "audio": "audio/4498640649175127270.wav",
+   "reference": "He was reportedly aged in his 20s. In a statement, Bieber said \"[w]hile I was not present nor directly involved with this tragic accident, my thoughts and prayers are with the family of the victim.\"",
+   "critical_checks": [
+    {
+     "label": "number: 20s",
+     "expected": "20s",
+     "acceptable": [
+      "twenties"
+     ]
+    },
+    {
+     "label": "negation: not",
+     "expected": "not"
+    },
+    {
+     "label": "negation: nor",
+     "expected": "nor"
+    }
+   ],
+   "acceptable_references": [
+    "He was reportedly aged in his twenties. In a statement, Bieber said \"[w]hile I was not present nor directly involved with this tragic accident, my thoughts and prayers are with the family of the victim.\""
+   ]
+  },
+  {
+   "id": "fleurs-num-1723-m",
+   "audio": "audio/11426556553252626005.wav",
+   "reference": "The harbor was the site of an infamous naval standoff in 1889 when seven ships from Germany, the US, and Britain refused to leave the harbor.",
+   "critical_checks": [
+    {
+     "label": "number: 1889",
+     "expected": "1889",
+     "acceptable": [
+      "one thousand eight hundred eighty nine",
+      "eighteen eighty nine",
+      "one thousand eight hundred and eighty nine",
+      "one thousand eight hundred eighty-nine",
+      "eighteen eighty-nine",
+      "one thousand eight hundred and eighty-nine"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "The harbor was the site of an infamous naval standoff in one thousand eight hundred eighty nine when seven ships from Germany, the US, and Britain refused to leave the harbor.",
+    "The harbor was the site of an infamous naval standoff in eighteen eighty nine when seven ships from Germany, the US, and Britain refused to leave the harbor.",
+    "The harbor was the site of an infamous naval standoff in one thousand eight hundred and eighty nine when seven ships from Germany, the US, and Britain refused to leave the harbor.",
+    "The harbor was the site of an infamous naval standoff in one thousand eight hundred eighty-nine when seven ships from Germany, the US, and Britain refused to leave the harbor.",
+    "The harbor was the site of an infamous naval standoff in eighteen eighty-nine when seven ships from Germany, the US, and Britain refused to leave the harbor.",
+    "The harbor was the site of an infamous naval standoff in one thousand eight hundred and eighty-nine when seven ships from Germany, the US, and Britain refused to leave the harbor."
+   ]
+  },
+  {
+   "id": "fleurs-num-1671-m",
+   "audio": "audio/5904418145588789259.wav",
+   "reference": "Congress began funding the obscenity initiative in fiscal 2005 and specified that the FBI must devote 10 agents to adult pornography.",
+   "critical_checks": [
+    {
+     "label": "number: 2005",
+     "expected": "2005",
+     "acceptable": [
+      "two thousand five",
+      "two thousand and five"
+     ]
+    },
+    {
+     "label": "number: 10",
+     "expected": "10",
+     "acceptable": [
+      "ten"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Congress began funding the obscenity initiative in fiscal two thousand five and specified that the FBI must devote ten agents to adult pornography.",
+    "Congress began funding the obscenity initiative in fiscal two thousand and five and specified that the FBI must devote ten agents to adult pornography."
+   ]
+  },
+  {
+   "id": "fleurs-num-1981-m",
+   "audio": "audio/3986128848664857815.wav",
+   "reference": "If you only go ashore using shipboard excursions you will not need a separate visa (as of 2009).",
+   "critical_checks": [
+    {
+     "label": "number: 2009",
+     "expected": "2009",
+     "acceptable": [
+      "two thousand nine",
+      "two thousand and nine"
+     ]
+    },
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ],
+   "acceptable_references": [
+    "If you only go ashore using shipboard excursions you will not need a separate visa (as of two thousand nine).",
+    "If you only go ashore using shipboard excursions you will not need a separate visa (as of two thousand and nine)."
+   ]
+  },
+  {
+   "id": "fleurs-num-1999-f",
+   "audio": "audio/11596505942268625598.wav",
+   "reference": "Throughout 1960s, Brzezinski worked for John F. Kennedy as his advisor and then the Lyndon B. Johnson administration.",
+   "critical_checks": [
+    {
+     "label": "number: 1960s",
+     "expected": "1960s",
+     "acceptable": [
+      "nineteen sixties"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Throughout nineteen sixties, Brzezinski worked for John F. Kennedy as his advisor and then the Lyndon B. Johnson administration."
+   ]
+  },
+  {
+   "id": "fleurs-num-1776-f",
+   "audio": "audio/1038214857203833067.wav",
+   "reference": "Through the night between 150 and 200 copies were made, now known as \"Dunlap broadsides\".",
+   "critical_checks": [
+    {
+     "label": "number: 150",
+     "expected": "150",
+     "acceptable": [
+      "one hundred fifty",
+      "one hundred and fifty"
+     ]
+    },
+    {
+     "label": "number: 200",
+     "expected": "200",
+     "acceptable": [
+      "two hundred"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Through the night between one hundred fifty and two hundred copies were made, now known as \"Dunlap broadsides\".",
+    "Through the night between one hundred and fifty and two hundred copies were made, now known as \"Dunlap broadsides\"."
+   ]
+  },
+  {
+   "id": "fleurs-num-1684-m",
+   "audio": "audio/4496786334735634498.wav",
+   "reference": "Apia is the capital of Samoa. The town is on the island of Upolu and has a population of just under 40,000.",
+   "critical_checks": [
+    {
+     "label": "number: 40,000",
+     "expected": "40,000",
+     "acceptable": [
+      "40000",
+      "forty thousand"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Apia is the capital of Samoa. The town is on the island of Upolu and has a population of just under 40000.",
+    "Apia is the capital of Samoa. The town is on the island of Upolu and has a population of just under forty thousand."
+   ]
+  },
+  {
+   "id": "fleurs-num-1827-f",
+   "audio": "audio/9804762782045252114.wav",
+   "reference": "The crust is about 70 km thick on the near side and 100 km thick on the far side.",
+   "critical_checks": [
+    {
+     "label": "number: 70",
+     "expected": "70",
+     "acceptable": [
+      "seventy"
+     ]
+    },
+    {
+     "label": "number: 100",
+     "expected": "100",
+     "acceptable": [
+      "one hundred"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "The crust is about seventy km thick on the near side and one hundred km thick on the far side."
+   ]
+  },
+  {
+   "id": "fleurs-num-1893-f",
+   "audio": "audio/11593450817032542587.wav",
+   "reference": "The Sundarbans are the largest littoral mangrove belt in the world, stretching 80 km (50 mi) into the Bangladeshi and Indian hinterland from the coast.",
+   "critical_checks": [
+    {
+     "label": "number: 80",
+     "expected": "80",
+     "acceptable": [
+      "eighty"
+     ]
+    },
+    {
+     "label": "number: 50",
+     "expected": "50",
+     "acceptable": [
+      "fifty"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "The Sundarbans are the largest littoral mangrove belt in the world, stretching eighty km (fifty mi) into the Bangladeshi and Indian hinterland from the coast."
+   ]
+  },
+  {
+   "id": "fleurs-num-1721-f",
+   "audio": "audio/16851035292487940942.wav",
+   "reference": "After the dam was built in 1963, the seasonal floods that would spread sediment throughout the river were halted.",
+   "critical_checks": [
+    {
+     "label": "number: 1963",
+     "expected": "1963",
+     "acceptable": [
+      "one thousand nine hundred sixty three",
+      "nineteen sixty three",
+      "one thousand nine hundred and sixty three",
+      "one thousand nine hundred sixty-three",
+      "nineteen sixty-three",
+      "one thousand nine hundred and sixty-three"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "After the dam was built in one thousand nine hundred sixty three, the seasonal floods that would spread sediment throughout the river were halted.",
+    "After the dam was built in nineteen sixty three, the seasonal floods that would spread sediment throughout the river were halted.",
+    "After the dam was built in one thousand nine hundred and sixty three, the seasonal floods that would spread sediment throughout the river were halted.",
+    "After the dam was built in one thousand nine hundred sixty-three, the seasonal floods that would spread sediment throughout the river were halted.",
+    "After the dam was built in nineteen sixty-three, the seasonal floods that would spread sediment throughout the river were halted.",
+    "After the dam was built in one thousand nine hundred and sixty-three, the seasonal floods that would spread sediment throughout the river were halted."
+   ]
+  },
+  {
+   "id": "fleurs-num-1724-m",
+   "audio": "audio/1774013444539766052.wav",
+   "reference": "Its renown for being an epicenter of luxury began in about 400 A.D. and lasted up until about 1100 A.D.",
+   "critical_checks": [
+    {
+     "label": "number: 400",
+     "expected": "400",
+     "acceptable": [
+      "four hundred"
+     ]
+    },
+    {
+     "label": "number: 1100",
+     "expected": "1100",
+     "acceptable": [
+      "one thousand one hundred",
+      "eleven hundred"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Its renown for being an epicenter of luxury began in about four hundred A.D. and lasted up until about one thousand one hundred A.D.",
+    "Its renown for being an epicenter of luxury began in about four hundred A.D. and lasted up until about eleven hundred A.D."
+   ]
+  },
+  {
+   "id": "fleurs-num-1946-f",
+   "audio": "audio/17535235071289984666.wav",
+   "reference": "Cancellation policies vary, but as of late March most coronavirus-based cancellation policies don't extend to July 2020, when the Olympics had been scheduled.",
+   "critical_checks": [
+    {
+     "label": "number: 2020",
+     "expected": "2020",
+     "acceptable": [
+      "two thousand twenty",
+      "twenty twenty",
+      "two thousand and twenty"
+     ]
+    },
+    {
+     "label": "negation: don't",
+     "expected": "don't",
+     "acceptable": [
+      "do not"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Cancellation policies vary, but as of late March most coronavirus-based cancellation policies don't extend to July two thousand twenty, when the Olympics had been scheduled.",
+    "Cancellation policies vary, but as of late March most coronavirus-based cancellation policies don't extend to July twenty twenty, when the Olympics had been scheduled.",
+    "Cancellation policies vary, but as of late March most coronavirus-based cancellation policies don't extend to July two thousand and twenty, when the Olympics had been scheduled.",
+    "Cancellation policies vary, but as of late March most coronavirus-based cancellation policies do not extend to July 2020, when the Olympics had been scheduled."
+   ]
+  },
+  {
+   "id": "fleurs-num-1725-f",
+   "audio": "audio/394135166243682296.wav",
+   "reference": "ASUS Eee PC, earlier launched world-wide for cost-saving and functionality factors, became a hot topic in 2007 Taipei IT Month.",
+   "critical_checks": [
+    {
+     "label": "number: 2007",
+     "expected": "2007",
+     "acceptable": [
+      "two thousand seven",
+      "two thousand and seven"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "ASUS Eee PC, earlier launched world-wide for cost-saving and functionality factors, became a hot topic in two thousand seven Taipei IT Month.",
+    "ASUS Eee PC, earlier launched world-wide for cost-saving and functionality factors, became a hot topic in two thousand and seven Taipei IT Month."
+   ]
+  },
+  {
+   "id": "fleurs-num-1758-m",
+   "audio": "audio/15945599843667387523.wav",
+   "reference": "The archipelago lies 120 km north of the Peninsula. The largest is King George Island with the settlement of Villa Las Estrellas.",
+   "critical_checks": [
+    {
+     "label": "number: 120",
+     "expected": "120",
+     "acceptable": [
+      "one hundred twenty",
+      "one hundred and twenty"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "The archipelago lies one hundred twenty km north of the Peninsula. The largest is King George Island with the settlement of Villa Las Estrellas.",
+    "The archipelago lies one hundred and twenty km north of the Peninsula. The largest is King George Island with the settlement of Villa Las Estrellas."
+   ]
+  },
+  {
+   "id": "fleurs-num-1964-f",
+   "audio": "audio/17158526797037461547.wav",
+   "reference": "The 25 Dunlap broadsides still known to exist are the oldest surviving copies of the document. The original handwritten copy has not survived.",
+   "critical_checks": [
+    {
+     "label": "number: 25",
+     "expected": "25",
+     "acceptable": [
+      "twenty five",
+      "twenty-five"
+     ]
+    },
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ],
+   "acceptable_references": [
+    "The twenty five Dunlap broadsides still known to exist are the oldest surviving copies of the document. The original handwritten copy has not survived.",
+    "The twenty-five Dunlap broadsides still known to exist are the oldest surviving copies of the document. The original handwritten copy has not survived."
+   ]
+  },
+  {
+   "id": "fleurs-num-1869-m",
+   "audio": "audio/3585583328394597156.wav",
+   "reference": "Its long jaws were studded with more than 70 razor-sharp teeth, along with an extra set in the roof of its mouth, meaning that there was no escape for anything that crossed its path.",
+   "critical_checks": [
+    {
+     "label": "number: 70",
+     "expected": "70",
+     "acceptable": [
+      "seventy"
+     ]
+    },
+    {
+     "label": "negation: no",
+     "expected": "no"
+    }
+   ],
+   "acceptable_references": [
+    "Its long jaws were studded with more than seventy razor-sharp teeth, along with an extra set in the roof of its mouth, meaning that there was no escape for anything that crossed its path."
+   ]
+  },
+  {
+   "id": "fleurs-num-1693-f",
+   "audio": "audio/14681158725429032808.wav",
+   "reference": "But, after losing the captain's wicket India only made 36 runs loosing 7 wickets to end the innings.",
+   "critical_checks": [
+    {
+     "label": "number: 36",
+     "expected": "36",
+     "acceptable": [
+      "thirty six",
+      "thirty-six"
+     ]
+    },
+    {
+     "label": "number: 7",
+     "expected": "7",
+     "acceptable": [
+      "seven"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "But, after losing the captain's wicket India only made thirty six runs loosing seven wickets to end the innings.",
+    "But, after losing the captain's wicket India only made thirty-six runs loosing seven wickets to end the innings."
+   ]
+  },
+  {
+   "id": "fleurs-num-1665-f",
+   "audio": "audio/6057938296244834632.wav",
+   "reference": "The document, according to the leak, will refer to the borders dispute, which Palestine wants based on the borders before the 1967 Mideast War.",
+   "critical_checks": [
+    {
+     "label": "number: 1967",
+     "expected": "1967",
+     "acceptable": [
+      "one thousand nine hundred sixty seven",
+      "nineteen sixty seven",
+      "one thousand nine hundred and sixty seven",
+      "one thousand nine hundred sixty-seven",
+      "nineteen sixty-seven",
+      "one thousand nine hundred and sixty-seven"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "The document, according to the leak, will refer to the borders dispute, which Palestine wants based on the borders before the one thousand nine hundred sixty seven Mideast War.",
+    "The document, according to the leak, will refer to the borders dispute, which Palestine wants based on the borders before the nineteen sixty seven Mideast War.",
+    "The document, according to the leak, will refer to the borders dispute, which Palestine wants based on the borders before the one thousand nine hundred and sixty seven Mideast War.",
+    "The document, according to the leak, will refer to the borders dispute, which Palestine wants based on the borders before the one thousand nine hundred sixty-seven Mideast War.",
+    "The document, according to the leak, will refer to the borders dispute, which Palestine wants based on the borders before the nineteen sixty-seven Mideast War.",
+    "The document, according to the leak, will refer to the borders dispute, which Palestine wants based on the borders before the one thousand nine hundred and sixty-seven Mideast War."
+   ]
+  },
+  {
+   "id": "fleurs-num-1765-f",
+   "audio": "audio/13332753177678720249.wav",
+   "reference": "Since the foundation of Asunción in 1537, Paraguay has managed to keep a lot of its indigenous character and identity.",
+   "critical_checks": [
+    {
+     "label": "number: 1537",
+     "expected": "1537",
+     "acceptable": [
+      "one thousand five hundred thirty seven",
+      "fifteen thirty seven",
+      "one thousand five hundred and thirty seven",
+      "one thousand five hundred thirty-seven",
+      "fifteen thirty-seven",
+      "one thousand five hundred and thirty-seven"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Since the foundation of Asunción in one thousand five hundred thirty seven, Paraguay has managed to keep a lot of its indigenous character and identity.",
+    "Since the foundation of Asunción in fifteen thirty seven, Paraguay has managed to keep a lot of its indigenous character and identity.",
+    "Since the foundation of Asunción in one thousand five hundred and thirty seven, Paraguay has managed to keep a lot of its indigenous character and identity.",
+    "Since the foundation of Asunción in one thousand five hundred thirty-seven, Paraguay has managed to keep a lot of its indigenous character and identity.",
+    "Since the foundation of Asunción in fifteen thirty-seven, Paraguay has managed to keep a lot of its indigenous character and identity.",
+    "Since the foundation of Asunción in one thousand five hundred and thirty-seven, Paraguay has managed to keep a lot of its indigenous character and identity."
+   ]
+  },
+  {
+   "id": "fleurs-num-1705-m",
+   "audio": "audio/10550734868852131138.wav",
+   "reference": "On 15 August 1940, the Allies invaded southern France, the invasion was called \"Operation Dragoon\".",
+   "critical_checks": [
+    {
+     "label": "number: 15",
+     "expected": "15",
+     "acceptable": [
+      "fifteen"
+     ]
+    },
+    {
+     "label": "number: 1940",
+     "expected": "1940",
+     "acceptable": [
+      "one thousand nine hundred forty",
+      "nineteen forty",
+      "one thousand nine hundred and forty"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "On fifteen August one thousand nine hundred forty, the Allies invaded southern France, the invasion was called \"Operation Dragoon\".",
+    "On fifteen August nineteen forty, the Allies invaded southern France, the invasion was called \"Operation Dragoon\".",
+    "On fifteen August one thousand nine hundred and forty, the Allies invaded southern France, the invasion was called \"Operation Dragoon\"."
+   ]
+  },
+  {
+   "id": "fleurs-num-1875-m",
+   "audio": "audio/7886295100481437768.wav",
+   "reference": "A full 20 percent of the water that pours out of the planet's rivers into the oceans comes from the Amazon.",
+   "critical_checks": [
+    {
+     "label": "number: 20",
+     "expected": "20",
+     "acceptable": [
+      "twenty"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "A full twenty percent of the water that pours out of the planet's rivers into the oceans comes from the Amazon."
+   ]
+  },
+  {
+   "id": "fleurs-num-1928-f",
+   "audio": "audio/9177065516502908766.wav",
+   "reference": "By 1976, thirty percent of Machu Picchu had been restored and restoration continues till today.",
+   "critical_checks": [
+    {
+     "label": "number: 1976",
+     "expected": "1976",
+     "acceptable": [
+      "one thousand nine hundred seventy six",
+      "nineteen seventy six",
+      "one thousand nine hundred and seventy six",
+      "one thousand nine hundred seventy-six",
+      "nineteen seventy-six",
+      "one thousand nine hundred and seventy-six"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "By one thousand nine hundred seventy six, thirty percent of Machu Picchu had been restored and restoration continues till today.",
+    "By nineteen seventy six, thirty percent of Machu Picchu had been restored and restoration continues till today.",
+    "By one thousand nine hundred and seventy six, thirty percent of Machu Picchu had been restored and restoration continues till today.",
+    "By one thousand nine hundred seventy-six, thirty percent of Machu Picchu had been restored and restoration continues till today.",
+    "By nineteen seventy-six, thirty percent of Machu Picchu had been restored and restoration continues till today.",
+    "By one thousand nine hundred and seventy-six, thirty percent of Machu Picchu had been restored and restoration continues till today."
+   ]
+  },
+  {
+   "id": "fleurs-num-1883-f",
+   "audio": "audio/9864990645729015969.wav",
+   "reference": "The vertical clearance under the bridge is 15 meters. Construction was completed in August 2011, it didn't open to traffic until March 2017.",
+   "critical_checks": [
+    {
+     "label": "number: 15",
+     "expected": "15",
+     "acceptable": [
+      "fifteen"
+     ]
+    },
+    {
+     "label": "number: 2011",
+     "expected": "2011",
+     "acceptable": [
+      "two thousand eleven",
+      "twenty eleven",
+      "two thousand and eleven"
+     ]
+    },
+    {
+     "label": "number: 2017",
+     "expected": "2017",
+     "acceptable": [
+      "two thousand seventeen",
+      "twenty seventeen",
+      "two thousand and seventeen"
+     ]
+    },
+    {
+     "label": "negation: didn't",
+     "expected": "didn't",
+     "acceptable": [
+      "did not"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "The vertical clearance under the bridge is fifteen meters. Construction was completed in August two thousand eleven, it didn't open to traffic until March two thousand seventeen.",
+    "The vertical clearance under the bridge is fifteen meters. Construction was completed in August twenty eleven, it didn't open to traffic until March twenty seventeen.",
+    "The vertical clearance under the bridge is fifteen meters. Construction was completed in August two thousand and eleven, it didn't open to traffic until March two thousand and seventeen.",
+    "The vertical clearance under the bridge is 15 meters. Construction was completed in August 2011, it did not open to traffic until March 2017."
+   ]
+  },
+  {
+   "id": "fleurs-num-1759-f",
+   "audio": "audio/8398257681626621326.wav",
+   "reference": "Dr. Malar Balasubramanian, 29, was found in Blue Ash, Ohio, a suburb approximately 15 miles north of Cincinnati lying on the ground beside the road in a T-shirt and underwear in an apparently heavily medicated state.",
+   "critical_checks": [
+    {
+     "label": "number: 29",
+     "expected": "29",
+     "acceptable": [
+      "twenty nine",
+      "twenty-nine"
+     ]
+    },
+    {
+     "label": "number: 15",
+     "expected": "15",
+     "acceptable": [
+      "fifteen"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Dr. Malar Balasubramanian, twenty nine, was found in Blue Ash, Ohio, a suburb approximately fifteen miles north of Cincinnati lying on the ground beside the road in a T-shirt and underwear in an apparently heavily medicated state.",
+    "Dr. Malar Balasubramanian, twenty-nine, was found in Blue Ash, Ohio, a suburb approximately fifteen miles north of Cincinnati lying on the ground beside the road in a T-shirt and underwear in an apparently heavily medicated state."
+   ]
+  },
+  {
+   "id": "fleurs-num-1704-f",
+   "audio": "audio/13245569655363672734.wav",
+   "reference": "In 1990, it was added to the list of world heritage sites in danger, due to the threat of desert sands.",
+   "critical_checks": [
+    {
+     "label": "number: 1990",
+     "expected": "1990",
+     "acceptable": [
+      "one thousand nine hundred ninety",
+      "nineteen ninety",
+      "one thousand nine hundred and ninety"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "In one thousand nine hundred ninety, it was added to the list of world heritage sites in danger, due to the threat of desert sands.",
+    "In nineteen ninety, it was added to the list of world heritage sites in danger, due to the threat of desert sands.",
+    "In one thousand nine hundred and ninety, it was added to the list of world heritage sites in danger, due to the threat of desert sands."
+   ]
+  },
+  {
+   "id": "fleurs-num-1864-m",
+   "audio": "audio/11318597463051480163.wav",
+   "reference": "Mrs. Kirchner announced her intention to run for president at the Argentine Theatre, the same location she used to start her 2005 campaign for the Senate as member of the Buenos Aires province delegation.",
+   "critical_checks": [
+    {
+     "label": "number: 2005",
+     "expected": "2005",
+     "acceptable": [
+      "two thousand five",
+      "two thousand and five"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Mrs. Kirchner announced her intention to run for president at the Argentine Theatre, the same location she used to start her two thousand five campaign for the Senate as member of the Buenos Aires province delegation.",
+    "Mrs. Kirchner announced her intention to run for president at the Argentine Theatre, the same location she used to start her two thousand and five campaign for the Senate as member of the Buenos Aires province delegation."
+   ]
+  },
+  {
+   "id": "fleurs-num-1733-f",
+   "audio": "audio/9485750708964169814.wav",
+   "reference": "First among its 78 recommendations is that a new diplomatic initiative should be taken before the end of this year to secure Iraq’s borders against hostile interventions and to re-establish diplomatic relations with its neighbors.",
+   "critical_checks": [
+    {
+     "label": "number: 78",
+     "expected": "78",
+     "acceptable": [
+      "seventy eight",
+      "seventy-eight"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "First among its seventy eight recommendations is that a new diplomatic initiative should be taken before the end of this year to secure Iraq’s borders against hostile interventions and to re-establish diplomatic relations with its neighbors.",
+    "First among its seventy-eight recommendations is that a new diplomatic initiative should be taken before the end of this year to secure Iraq’s borders against hostile interventions and to re-establish diplomatic relations with its neighbors."
+   ]
+  },
+  {
+   "id": "fleurs-num-1988-f",
+   "audio": "audio/17623856607065799247.wav",
+   "reference": "During the 1920s, the prevailing attitudes of most citizens and nations was that of pacifism and isolation.",
+   "critical_checks": [
+    {
+     "label": "number: 1920s",
+     "expected": "1920s",
+     "acceptable": [
+      "nineteen twenties"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "During the nineteen twenties, the prevailing attitudes of most citizens and nations was that of pacifism and isolation."
+   ]
+  },
+  {
+   "id": "fleurs-num-1722-f",
+   "audio": "audio/125194026787628519.wav",
+   "reference": "Cuomo, 53, began his governorship earlier this year and signed a bill last month legalizing same-sex marriage.",
+   "critical_checks": [
+    {
+     "label": "number: 53",
+     "expected": "53",
+     "acceptable": [
+      "fifty three",
+      "fifty-three"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Cuomo, fifty three, began his governorship earlier this year and signed a bill last month legalizing same-sex marriage.",
+    "Cuomo, fifty-three, began his governorship earlier this year and signed a bill last month legalizing same-sex marriage."
+   ]
+  },
+  {
+   "id": "fleurs-num-1835-m",
+   "audio": "audio/7610837418342439800.wav",
+   "reference": "No tsunami warning has been issued, and according to the Jakarta geophysics agency, no tsunami warning will be issued because the quake did not meet the magnitude 6.5 requirement.",
+   "critical_checks": [
+    {
+     "label": "number: 6.5",
+     "expected": "6.5",
+     "acceptable": [
+      "six point five"
+     ]
+    },
+    {
+     "label": "negation: no",
+     "expected": "no"
+    },
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ],
+   "acceptable_references": [
+    "No tsunami warning has been issued, and according to the Jakarta geophysics agency, no tsunami warning will be issued because the quake did not meet the magnitude six point five requirement."
+   ]
+  },
+  {
+   "id": "fleurs-num-1937-f",
+   "audio": "audio/17498257810809617374.wav",
+   "reference": "However, these plans were rendered obsolete nearly overnight, when over 800,000 soldiers from the Soviet's Union Red Army entered and created the Belarussian and Ukrainian fronts after invading the eastern regions of Poland in violation of the Riga Peace Treaty, the Soviet-Polish Non-Aggression Pact, and other international treaties, both bilateral and multilateral.",
+   "critical_checks": [
+    {
+     "label": "number: 800,000",
+     "expected": "800,000",
+     "acceptable": [
+      "800000",
+      "eight hundred thousand"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "However, these plans were rendered obsolete nearly overnight, when over 800000 soldiers from the Soviet's Union Red Army entered and created the Belarussian and Ukrainian fronts after invading the eastern regions of Poland in violation of the Riga Peace Treaty, the Soviet-Polish Non-Aggression Pact, and other international treaties, both bilateral and multilateral.",
+    "However, these plans were rendered obsolete nearly overnight, when over eight hundred thousand soldiers from the Soviet's Union Red Army entered and created the Belarussian and Ukrainian fronts after invading the eastern regions of Poland in violation of the Riga Peace Treaty, the Soviet-Polish Non-Aggression Pact, and other international treaties, both bilateral and multilateral."
+   ]
+  },
+  {
+   "id": "fleurs-num-1718-f",
+   "audio": "audio/4507570726474155114.wav",
+   "reference": "There is no universal definition for which manufactured items are antiques. Some tax agencies define goods older than 100 years as antiques.",
+   "critical_checks": [
+    {
+     "label": "number: 100",
+     "expected": "100",
+     "acceptable": [
+      "one hundred"
+     ]
+    },
+    {
+     "label": "negation: no",
+     "expected": "no"
+    }
+   ],
+   "acceptable_references": [
+    "There is no universal definition for which manufactured items are antiques. Some tax agencies define goods older than one hundred years as antiques."
+   ]
+  },
+  {
+   "id": "fleurs-num-1924-f",
+   "audio": "audio/283614893570272908.wav",
+   "reference": "Four skiers in the women's sitting group failed to finish their runs, and 45 of the 117 total skiers in the Giant Slalom failed to rank in the race.",
+   "critical_checks": [
+    {
+     "label": "number: 45",
+     "expected": "45",
+     "acceptable": [
+      "forty five",
+      "forty-five"
+     ]
+    },
+    {
+     "label": "number: 117",
+     "expected": "117",
+     "acceptable": [
+      "one hundred seventeen",
+      "one hundred and seventeen"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Four skiers in the women's sitting group failed to finish their runs, and forty five of the one hundred seventeen total skiers in the Giant Slalom failed to rank in the race.",
+    "Four skiers in the women's sitting group failed to finish their runs, and forty-five of the one hundred and seventeen total skiers in the Giant Slalom failed to rank in the race."
+   ]
+  },
+  {
+   "id": "fleurs-num-1997-f",
+   "audio": "audio/7237307653762156914.wav",
+   "reference": "However, the percentage of XDR-TB in the entire group of people with tuberculosis still seems to be low; 6,000 of the total 330,000 people infected at any particular moment in South Africa.",
+   "critical_checks": [
+    {
+     "label": "number: 6,000",
+     "expected": "6,000",
+     "acceptable": [
+      "6000",
+      "six thousand"
+     ]
+    },
+    {
+     "label": "number: 330,000",
+     "expected": "330,000",
+     "acceptable": [
+      "330000",
+      "three hundred thirty thousand",
+      "three hundred and thirty thousand"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "However, the percentage of XDR-TB in the entire group of people with tuberculosis still seems to be low; 6000 of the total 330000 people infected at any particular moment in South Africa.",
+    "However, the percentage of XDR-TB in the entire group of people with tuberculosis still seems to be low; six thousand of the total three hundred thirty thousand people infected at any particular moment in South Africa.",
+    "However, the percentage of XDR-TB in the entire group of people with tuberculosis still seems to be low; six thousand of the total three hundred and thirty thousand people infected at any particular moment in South Africa."
+   ]
+  },
+  {
+   "id": "fleurs-num-1782-f",
+   "audio": "audio/7963255664903240942.wav",
+   "reference": "Also between each dynasty was an unstable age of divided provinces. The best-known of these periods was the Three Kingdoms epoch taking place for 60 years between the Han and the Jin Dynasty.",
+   "critical_checks": [
+    {
+     "label": "number: 60",
+     "expected": "60",
+     "acceptable": [
+      "sixty"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Also between each dynasty was an unstable age of divided provinces. The best-known of these periods was the Three Kingdoms epoch taking place for sixty years between the Han and the Jin Dynasty."
+   ]
+  },
+  {
+   "id": "fleurs-num-1936-f",
+   "audio": "audio/2467414061703477879.wav",
+   "reference": "Perry stated that he would \"return to Texas to assess the results of tonight's caucus, determine whether there is a path forward for myself in this race\", but later said that he would remain in the race and compete in the January 21 South Carolina primary.",
+   "critical_checks": [
+    {
+     "label": "number: 21",
+     "expected": "21",
+     "acceptable": [
+      "twenty one",
+      "twenty-one"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Perry stated that he would \"return to Texas to assess the results of tonight's caucus, determine whether there is a path forward for myself in this race\", but later said that he would remain in the race and compete in the January twenty one South Carolina primary.",
+    "Perry stated that he would \"return to Texas to assess the results of tonight's caucus, determine whether there is a path forward for myself in this race\", but later said that he would remain in the race and compete in the January twenty-one South Carolina primary."
+   ]
+  },
+  {
+   "id": "fleurs-num-1712-m",
+   "audio": "audio/11766033532714442721.wav",
+   "reference": "Since 1966 the Sundarbans have been a wildlife sanctuary, and it is estimated that there are now 400 Royal Bengal tigers and about 30,000 spotted deer in the area.",
+   "critical_checks": [
+    {
+     "label": "number: 1966",
+     "expected": "1966",
+     "acceptable": [
+      "one thousand nine hundred sixty six",
+      "nineteen sixty six",
+      "one thousand nine hundred and sixty six",
+      "one thousand nine hundred sixty-six",
+      "nineteen sixty-six",
+      "one thousand nine hundred and sixty-six"
+     ]
+    },
+    {
+     "label": "number: 400",
+     "expected": "400",
+     "acceptable": [
+      "four hundred"
+     ]
+    },
+    {
+     "label": "number: 30,000",
+     "expected": "30,000",
+     "acceptable": [
+      "30000",
+      "thirty thousand"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Since one thousand nine hundred sixty six the Sundarbans have been a wildlife sanctuary, and it is estimated that there are now four hundred Royal Bengal tigers and about 30000 spotted deer in the area.",
+    "Since nineteen sixty six the Sundarbans have been a wildlife sanctuary, and it is estimated that there are now four hundred Royal Bengal tigers and about thirty thousand spotted deer in the area.",
+    "Since one thousand nine hundred and sixty six the Sundarbans have been a wildlife sanctuary, and it is estimated that there are now four hundred Royal Bengal tigers and about thirty thousand spotted deer in the area.",
+    "Since one thousand nine hundred sixty-six the Sundarbans have been a wildlife sanctuary, and it is estimated that there are now four hundred Royal Bengal tigers and about thirty thousand spotted deer in the area.",
+    "Since nineteen sixty-six the Sundarbans have been a wildlife sanctuary, and it is estimated that there are now four hundred Royal Bengal tigers and about thirty thousand spotted deer in the area.",
+    "Since one thousand nine hundred and sixty-six the Sundarbans have been a wildlife sanctuary, and it is estimated that there are now four hundred Royal Bengal tigers and about thirty thousand spotted deer in the area."
+   ]
+  },
+  {
+   "id": "fleurs-num-1710-f",
+   "audio": "audio/11260391063812418810.wav",
+   "reference": "Last week, METI announced that Apple had informed it of 34 additional overheating incidents, which the company called \"non-serious.\"",
+   "critical_checks": [
+    {
+     "label": "number: 34",
+     "expected": "34",
+     "acceptable": [
+      "thirty four",
+      "thirty-four"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Last week, METI announced that Apple had informed it of thirty four additional overheating incidents, which the company called \"non-serious.\"",
+    "Last week, METI announced that Apple had informed it of thirty-four additional overheating incidents, which the company called \"non-serious.\""
+   ]
+  },
+  {
+   "id": "fleurs-num-1947-f",
+   "audio": "audio/4844570914389909899.wav",
+   "reference": "Prior to the arrival of troops, Haiti had not encountered problems related to the disease since the 1800s.",
+   "critical_checks": [
+    {
+     "label": "number: 1800s",
+     "expected": "1800s",
+     "acceptable": [
+      "eighteen hundreds"
+     ]
+    },
+    {
+     "label": "negation: not",
+     "expected": "not"
+    }
+   ],
+   "acceptable_references": [
+    "Prior to the arrival of troops, Haiti had not encountered problems related to the disease since the eighteen hundreds."
+   ]
+  },
+  {
+   "id": "fleurs-num-1749-f",
+   "audio": "audio/1054805305879816018.wav",
+   "reference": "It was ruled by the \"Vichy\" French. These were French people who had made peace with the Germans in 1940 and worked with the invaders instead of fighting them.",
+   "critical_checks": [
+    {
+     "label": "number: 1940",
+     "expected": "1940",
+     "acceptable": [
+      "one thousand nine hundred forty",
+      "nineteen forty",
+      "one thousand nine hundred and forty"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "It was ruled by the \"Vichy\" French. These were French people who had made peace with the Germans in one thousand nine hundred forty and worked with the invaders instead of fighting them.",
+    "It was ruled by the \"Vichy\" French. These were French people who had made peace with the Germans in nineteen forty and worked with the invaders instead of fighting them.",
+    "It was ruled by the \"Vichy\" French. These were French people who had made peace with the Germans in one thousand nine hundred and forty and worked with the invaders instead of fighting them."
+   ]
+  },
+  {
+   "id": "fleurs-num-1877-f",
+   "audio": "audio/18080893208509673354.wav",
+   "reference": "Current senator and Argentine First Lady Cristina Fernandez de Kirchner announced her presidential candidacy yesterday evening in La Plata, a city 50 kilometers (31 miles) away from Buenos Aires.",
+   "critical_checks": [
+    {
+     "label": "number: 50",
+     "expected": "50",
+     "acceptable": [
+      "fifty"
+     ]
+    },
+    {
+     "label": "number: 31",
+     "expected": "31",
+     "acceptable": [
+      "thirty one",
+      "thirty-one"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Current senator and Argentine First Lady Cristina Fernandez de Kirchner announced her presidential candidacy yesterday evening in La Plata, a city fifty kilometers (thirty one miles) away from Buenos Aires.",
+    "Current senator and Argentine First Lady Cristina Fernandez de Kirchner announced her presidential candidacy yesterday evening in La Plata, a city fifty kilometers (thirty-one miles) away from Buenos Aires."
+   ]
+  },
+  {
+   "id": "fleurs-num-1927-f",
+   "audio": "audio/6275116524641817120.wav",
+   "reference": "Angel (2006), explains the Continuum approach as a method being used to help organizations reach a higher level of performance.",
+   "critical_checks": [
+    {
+     "label": "number: 2006",
+     "expected": "2006",
+     "acceptable": [
+      "two thousand six",
+      "two thousand and six"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Angel (two thousand six), explains the Continuum approach as a method being used to help organizations reach a higher level of performance.",
+    "Angel (two thousand and six), explains the Continuum approach as a method being used to help organizations reach a higher level of performance."
+   ]
+  },
+  {
+   "id": "fleurs-num-1854-m",
+   "audio": "audio/16367441259442214277.wav",
+   "reference": "The vehicle itself was taken away from the scene of the accident at approximately 1200 GMT on the same day.",
+   "critical_checks": [
+    {
+     "label": "number: 1200",
+     "expected": "1200",
+     "acceptable": [
+      "one thousand two hundred",
+      "twelve hundred"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "The vehicle itself was taken away from the scene of the accident at approximately one thousand two hundred GMT on the same day.",
+    "The vehicle itself was taken away from the scene of the accident at approximately twelve hundred GMT on the same day."
+   ]
+  },
+  {
+   "id": "fleurs-num-1975-f",
+   "audio": "audio/11265842188315045636.wav",
+   "reference": "Vatican City's population is around 800. It is the smallest independent country in the world and the country with the lowest population.",
+   "critical_checks": [
+    {
+     "label": "number: 800",
+     "expected": "800",
+     "acceptable": [
+      "eight hundred"
+     ]
+    }
+   ],
+   "acceptable_references": [
+    "Vatican City's population is around eight hundred. It is the smallest independent country in the world and the country with the lowest population."
+   ]
+  }
+ ]
+}

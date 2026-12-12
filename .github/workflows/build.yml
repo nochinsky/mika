@@ -297,13 +297,20 @@ jobs:
         timeout-minutes: 25
         shell: bash
         run: |
-          python scripts/fetch_accuracy_audio.py --cache .accuracy-cache --output build/accuracy
-          # The evaluator exits 1 on any pipeline failure; the baseline gate decides instead.
-          python scripts/evaluate_spoken.py --probe build/bin/mika-inference-test \
-            --model "$PWD/build/test-model.gguf" --manifest build/accuracy/manifest.json \
-            --output build/accuracy-report.json || echo "Evaluator reported failures; the gate decides."
-          python scripts/check_accuracy.py --report build/accuracy-report.json \
-            --baseline tests/accuracy_baseline.json
+          status=0
+          for set in main numbers; do
+            cases=tests/accuracy_cases.json; baseline=tests/accuracy_baseline.json; name=accuracy
+            if [[ $set == numbers ]]; then
+              cases=tests/accuracy_number_cases.json; baseline=tests/accuracy_numbers_baseline.json; name=accuracy-numbers
+            fi
+            python scripts/fetch_accuracy_audio.py --cache .accuracy-cache --cases "$cases" --output "build/$name"
+            # The evaluator exits 1 on any pipeline failure; the baseline gate decides instead.
+            python scripts/evaluate_spoken.py --probe build/bin/mika-inference-test \
+              --model "$PWD/build/test-model.gguf" --manifest "build/$name/manifest.json" \
+              --output "build/$name-report.json" || echo "Evaluator reported failures; the gate decides."
+            python scripts/check_accuracy.py --report "build/$name-report.json" --baseline "$baseline" || status=1
+          done
+          exit $status
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: always() && runner.os == 'Linux' && steps.accuracy-cache.outputs.cache-hit != 'true' && hashFiles('.accuracy-cache/fleurs-en_us-test.tar.gz') != ''
         with:

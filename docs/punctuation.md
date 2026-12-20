@@ -107,5 +107,5 @@ SentencePiece **v0.2.1**, commit
 is statically built unmodified with internal dependencies. Preserve its Apache-2.0
 and protobuf-lite/Abseil/Darts notices and source-availability obligations.
 
-Mika's renderer/bridge is original MIT code, informed by
+Mika's renderer/bridge is original Mika code (Apache 2.0 + NO CLAUDE), informed by
 [Apache-2.0 tagging conventions](https://github.com/1-800-BAD-CODE/punctuators/tree/e0723a4f5dfe5f4fac8571a916ea03571b87edd3).

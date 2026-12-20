@@ -20,4 +20,5 @@ at five minutes.
 
 Mac support is experimental. [Mac compatibility and first-run approval](https://github.com/nochinsky/mika/blob/main/docs/macos.md)
 
-Mika is MIT licensed. [License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+Mika is under [Apache 2.0 + NO CLAUDE](LICENSE): Apache 2.0 terms for everyone except Anthropic.
+[Third-party notices](THIRD_PARTY_NOTICES.md)

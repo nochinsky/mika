@@ -2,7 +2,7 @@
 
 Mika uses the following independently licensed components. Original license texts
 and notices are retained under [`licenses/`](licenses/). Mika's original code is
-[MIT-licensed](LICENSE); third-party components retain their own licenses.
+under [Apache 2.0 + NO CLAUDE](LICENSE); third-party components retain their own licenses.
 
 | Component | Pinned source | License |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ The required CPU speech-admission classifier is Silero VAD v6.2, converted to
 F32 GGUF by handy-computer without retraining/fine-tuning. Its 1,241,056-byte asset
 is pinned in `src/speech_asset.h`, bundled under `speech/`, and verified at build
 time and every engine launch. `speech/LICENSE.txt` carries immutable provenance,
-conversion notice and the complete MIT license; this is not Mika's MIT license.
+conversion notice and the complete MIT license; this is not Mika's own license.
 
 Included documents:
 
@@ -55,7 +55,7 @@ application's `punctuation/licenses/` directory,
 including the model card and explicit modification notice. Python conversion
 packages are developer tooling, not deployed runtime dependencies. See
 [docs/punctuation.md](docs/punctuation.md) for provenance, source-availability
-links, measurements, and limitations. No model/runtime is relicensed as Mika MIT.
+links, measurements, and limitations. No model/runtime is relicensed under Mika's license.
 
 Binary redistributors must preserve applicable dependency/model notices and comply
 with the licenses of the actual linked or bundled versions. A native-optimized

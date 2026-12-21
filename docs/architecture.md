@@ -18,6 +18,9 @@ Mika captures one recording, prints one transcript, and exits. The
    loaded, and rejects files over five minutes. File mode needs no terminal,
    but the model download still needs terminal consent. Silero checks the original recording.
    Mika passes admitted audio to Granite verbatim.
+   The verified model file is memory-mapped, not copied, and must not be rewritten
+   while Mika runs. Downloads publish a new file by atomic rename, so an open
+   model is never changed in place.
 4. Granite decodes with greedy CTC collapse. Empty recognition and rejected
    non-speech return exit 3. An admission error returns 1. The pinned decoder
    offers no vocabulary prompts, inverse text normalization, or beam search.

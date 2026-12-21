@@ -71,8 +71,8 @@ endif()
 set(TRANSCRIBE_X86_CONSERVATIVE ON CACHE BOOL "" FORCE)
 set(GGML_CPU_ALL_VARIANTS ${mika_dispatch} CACHE BOOL "" FORCE)
 FetchContent_Declare(transcribe
-    URL https://codeload.github.com/handy-computer/transcribe.cpp/tar.gz/b61b7f936e4e728f8999a8c3e98c7112e700410e
-    URL_HASH SHA256=9e8f32228cf633b20f21cb321371f887fb96537d6a76f062d516f488818402db
+    URL https://codeload.github.com/handy-computer/transcribe.cpp/tar.gz/fcdf11ce393741db1bf7a84c9d3b6d74c6684866
+    URL_HASH SHA256=2549f11a50447b95db742844b0c1f7c9eb4a9fa9408aa23ff800e34aa7a1a8a2
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 FetchContent_Declare(miniaudio
     URL https://codeload.github.com/mackron/miniaudio/tar.gz/9634bedb5b5a2ca38c1ee7108a9358a4e233f14d

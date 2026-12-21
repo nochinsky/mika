@@ -7,6 +7,7 @@ transcripts by default; --include-transcripts explicitly retains private text.
 No recording, corpus discovery, synthetic speech, or downloads occur here.
 """
 import argparse
+import difflib
 import hashlib
 import json
 from pathlib import Path
@@ -66,6 +67,19 @@ def critical_flags(checks, hypothesis):
     return flags
 
 
+def dropped_sentences(sentences, hypothesis):
+    """Flag sentences with fewer than half their words left, in order, in the transcript."""
+    owners = [number for number, sentence in enumerate(sentences) for _ in words(sentence)]
+    expected = [word for sentence in sentences for word in words(sentence)]
+    kept = [0] * len(sentences)
+    matcher = difflib.SequenceMatcher(None, expected, words(hypothesis), autojunk=False)
+    for block in matcher.get_matching_blocks():
+        for owner in owners[block.a:block.a + block.size]:
+            kept[owner] += 1
+    return [{'label': f'sentence: {number + 1}', 'words_kept': kept[number], 'words': owners.count(number)}
+            for number in range(len(sentences)) if 2 * kept[number] < owners.count(number)]
+
+
 def load_manifest(path):
     manifest = json.loads(path.read_text(encoding='utf-8'))
     if manifest.get('schema_version') != 1 or not isinstance(manifest.get('cases'), list) or not manifest['cases']:
@@ -79,6 +93,8 @@ def load_manifest(path):
         references = [case['reference'], *case.get('acceptable_references', [])]
         for reference in references:
             word_errors(reference, reference)
+        if 'sentences' in case and ' '.join(case['sentences']) != case['reference']:
+            raise ValueError('Sentences must join into the reference')
         for check in case.get('critical_checks', []):
             expected = [check['expected'], *check.get('acceptable', [])]
             if not check.get('label') or not all(any(phrase_present(term, ref, check.get('case_sensitive', False))
@@ -96,7 +112,8 @@ def compare(case, hypothesis):
     scores = [word_errors(reference, hypothesis) for reference in references]
     best = min(range(len(scores)), key=lambda i: scores[i]['wer'])
     return {**scores[best], 'reference_index': best,
-            'critical_review_flags': critical_flags(case.get('critical_checks', []), hypothesis)}
+            'critical_review_flags': critical_flags(case.get('critical_checks', []), hypothesis)
+                                     + dropped_sentences(case.get('sentences', []), hypothesis)}
 
 
 def main():

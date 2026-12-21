@@ -298,10 +298,12 @@ jobs:
         shell: bash
         run: |
           status=0
-          for set in main numbers; do
+          for set in main numbers passages; do
             cases=tests/accuracy_cases.json; baseline=tests/accuracy_baseline.json; name=accuracy
             if [[ $set == numbers ]]; then
               cases=tests/accuracy_number_cases.json; baseline=tests/accuracy_numbers_baseline.json; name=accuracy-numbers
+            elif [[ $set == passages ]]; then
+              cases=tests/accuracy_passage_cases.json; baseline=tests/accuracy_passages_baseline.json; name=accuracy-passages
             fi
             python scripts/fetch_accuracy_audio.py --cache .accuracy-cache --cases "$cases" --output "build/$name"
             # The evaluator exits 1 on any pipeline failure; the baseline gate decides instead.

@@ -2,6 +2,7 @@
 import collections
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import tempfile
@@ -17,12 +18,15 @@ import select_accuracy_cases as selection
 
 CASES = ROOT / 'tests/accuracy_cases.json'
 NUMBER_CASES = ROOT / 'tests/accuracy_number_cases.json'
+PASSAGE_CASES = ROOT / 'tests/accuracy_passage_cases.json'
 
 
-def report(raw=0.10, formatted=0.12, flagged=(), failures=0, manifest='a' * 64, cases=100, missed=0):
+def report(raw=0.10, formatted=0.12, flagged=(), failures=0, manifest='a' * 64, cases=100, missed=0, dropped=0):
     rows = [{'id': f'case-{i}', 'raw': {}, 'formatted': {}} for i in range(cases)]
     for i in range(missed):
         rows[i]['formatted']['critical_review_flags'] = [{'label': 'number: 40,000'}]
+    for i in range(dropped):
+        rows[i]['raw']['critical_review_flags'] = [{'label': 'sentence: 2'}]
     for identifier in flagged:
         rows.append({'id': identifier, 'raw': {'critical_review_flags': [{'label': 'negation: not'}]},
                      'formatted': {}})
@@ -59,9 +63,16 @@ class Gate(unittest.TestCase):
         self.assertIn('2 numbers missed, up from 1', self.check(report(missed=2), report(missed=1))[0])
         self.assertEqual(self.check(report(missed=1), report(missed=2)), [])
 
-    def test_old_baseline_without_numbers_still_works(self):
+    def test_dropped_sentences_fail_the_gate(self):
+        summary = gate.summarize(report(dropped=2))
+        self.assertEqual(summary['sentences_dropped'], {'raw': 2, 'formatted': 0})
+        self.assertEqual(summary['negation_flagged_cases'], [])
+        self.assertIn('2 sentences dropped, up from 1', self.check(report(dropped=2), report(dropped=1))[0])
+        self.assertEqual(self.check(report(dropped=1), report(dropped=2)), [])
+
+    def test_old_baseline_without_counts_still_works(self):
         baseline = gate.summarize(report())
-        del baseline['numbers_missed']
+        del baseline['numbers_missed'], baseline['sentences_dropped']
         self.assertEqual(gate.regressions(gate.summarize(report()), baseline), [])
 
     def test_changed_cases_require_a_new_baseline(self):
@@ -142,6 +153,42 @@ class Numbers(unittest.TestCase):
         self.assertEqual(manifest['source']['revision'], fetch_accuracy_audio.REVISION)
         main_references = {case['reference'] for case in json.loads(CASES.read_text(encoding='utf-8'))['cases']}
         self.assertFalse(main_references & {case['reference'] for case in cases})
+
+
+class Passages(unittest.TestCase):
+    def test_passages_join_every_main_clip_once(self):
+        cases = json.loads(CASES.read_text(encoding='utf-8'))['cases']
+        manifest = json.loads(PASSAGE_CASES.read_text(encoding='utf-8'))
+        self.assertEqual(manifest['cases'], selection.passages(cases))
+        self.assertEqual(len(evaluate_spoken.load_manifest(PASSAGE_CASES)['cases']), 20)
+        clips = [clip for case in manifest['cases'] for clip in case['clips']]
+        self.assertEqual(sorted(clips), sorted(Path(case['audio']).name for case in cases))
+        self.assertTrue(all(len(case['sentences']) == 5 for case in manifest['cases']))
+
+    def test_only_a_missing_sentence_is_flagged(self):
+        sentences = ['The first sentence is here.', 'Birds still look like a dinosaur.', 'This one ends it.']
+        dropped = lambda text: [flag['label'] for flag in evaluate_spoken.dropped_sentences(sentences, text)]
+        self.assertEqual(dropped(' '.join(sentences).upper()), [])
+        self.assertEqual(dropped('the first sentence is here birds still look like a dinner this one ends it'), [])
+        self.assertEqual(dropped('the first sentence is here this one ends it'), ['sentence: 2'])
+        self.assertEqual(dropped(''), ['sentence: 1', 'sentence: 2', 'sentence: 3'])
+        case = {'reference': ' '.join(sentences), 'sentences': sentences}
+        self.assertEqual([flag['label'] for flag in
+                          evaluate_spoken.compare(case, 'the first sentence is here')['critical_review_flags']],
+                         ['sentence: 2', 'sentence: 3'])
+
+    def test_wavs_join_without_changing_samples(self):
+        def wav(samples, layout=(3, 1, 16000, 64000, 4, 32), extra=b''):
+            body = b'WAVE' + struct.pack('<4sIHHIIHH', b'fmt ', 16, *layout) + extra
+            body += struct.pack('<4sI', b'data', len(samples)) + samples
+            return struct.pack('<4sI', b'RIFF', len(body)) + body
+        first, second = struct.pack('<2f', .5, -.25), struct.pack('<f', 1)
+        fact = struct.pack('<4sII', b'fact', 4, 2)
+        joined = fetch_accuracy_audio.join_wavs([wav(first, extra=fact), wav(second)])
+        self.assertEqual(joined, wav(first + second))
+        for bad in (b'junk', wav(first)[:-1], wav(first, (1, 1, 16000, 32000, 2, 16))):
+            with self.assertRaises(ValueError):
+                fetch_accuracy_audio.wav_samples(bad)
 
 
 if __name__ == '__main__':

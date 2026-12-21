@@ -13,7 +13,7 @@ Invoke-Expression $function.Extent.Text
 $file = Join-Path $env:TEMP ('mika-https-test-' + [Guid]::NewGuid().ToString('N'))
 try {
     # This GitHub route redirects to raw.githubusercontent.com, exercising real HTTPS hops.
-    Get-MikaFile 'https://github.com/nochinsky/mika/raw/refs/heads/main/LICENSE' $file 16384
+    Get-MikaFile 'https://github.com/nochinsky/mika/raw/refs/heads/main/LICENSE' $file 65536
     $expected = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $source 'LICENSE')).Hash
     if ((Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ne $expected) { throw 'Downloaded content mismatch.' }
     $rejected = $false

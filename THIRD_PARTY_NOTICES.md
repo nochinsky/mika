@@ -6,7 +6,7 @@ under [Apache 2.0 + NO CLAUDE](LICENSE); third-party components retain their own
 
 | Component | Pinned source | License |
 | --- | --- | --- |
-| transcribe.cpp | [b61b7f936e4e728f8999a8c3e98c7112e700410e](https://github.com/handy-computer/transcribe.cpp/tree/b61b7f936e4e728f8999a8c3e98c7112e700410e) | MIT |
+| transcribe.cpp | [fcdf11ce393741db1bf7a84c9d3b6d74c6684866](https://github.com/handy-computer/transcribe.cpp/tree/fcdf11ce393741db1bf7a84c9d3b6d74c6684866) | MIT |
 | ggml and bundled inference components | Vendored by the pinned transcribe.cpp archive | MIT and notices listed below |
 | miniaudio | [9634bedb5b5a2ca38c1ee7108a9358a4e233f14d](https://github.com/mackron/miniaudio/tree/9634bedb5b5a2ca38c1ee7108a9358a4e233f14d) | Public domain or MIT-0, at the recipient's choice |
 | Silero VAD v6.2 F32 GGUF | [GGUF revision a9b2d61c20ae4ddf3644edb34969e8185a485448](https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/tree/a9b2d61c20ae4ddf3644edb34969e8185a485448) | MIT |

@@ -122,8 +122,8 @@ def payload_transaction(stage):
             shutil.rmtree(temporary)
 
 
-def run_bounded(script, stage, timeout, arguments=()):
+def run_bounded(script, stage, timeout):
     # Socket deadlines cannot bound DNS/trickled reads. The worker performs all
-    # preparation in-process; run kills/reaps it, with no converter child left.
+    # preparation in-process; run kills/reaps it.
     subprocess.run([sys.executable, str(Path(script).resolve()), '--worker',
-                    '--stage', str(stage), *arguments], check=True, timeout=timeout)
+                    '--stage', str(stage)], check=True, timeout=timeout)

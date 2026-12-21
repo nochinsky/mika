@@ -12,5 +12,6 @@ filename = value('MIKA_MODEL_FILE')
 revision = value('MIKA_MODEL_REVISION')
 sha256 = value('MIKA_MODEL_SHA256')
 size = re.search(r'MIKA_MODEL_BYTES UINT64_C\((\d+)\)', header).group(1)
-url = f'https://huggingface.co/handy-computer/granite-speech-5.0-470m-turboctc-gguf/resolve/{revision}/{filename}'
+# MIKA_MODEL_URL is "prefix" MIKA_MODEL_REVISION "/" MIKA_MODEL_FILE.
+url = value('MIKA_MODEL_URL') + f'{revision}/{filename}'
 subprocess.run([sys.argv[1], url, sys.argv[2], size, sha256], check=True)

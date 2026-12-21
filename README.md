@@ -6,11 +6,11 @@ the terminal. It runs on Linux, Windows, and Apple Silicon Macs.
 ![Mika recording and transcribing speech in a terminal](docs/demo.svg)
 
 Run `mika`, wait for **Listening**, and speak. Press **Enter** to print the
-transcript to stdout, or **Esc** or **Ctrl+C** to cancel. Use `--raw` to skip
-punctuation and capitalization. To transcribe a recording instead, run
+transcript to stdout, or **Esc** or **Ctrl+C** to cancel. Use `--raw` for
+plain lowercase words without punctuation. To transcribe a recording instead, run
 `mika talk.wav` (WAV, FLAC, or MP3, up to five minutes).
 
-The first run asks before downloading the 279 MB speech model. After that,
+The first run asks before downloading the 335 MB speech model. After that,
 transcription runs offline on your CPU. Recordings stay in memory and are capped
 at five minutes.
 

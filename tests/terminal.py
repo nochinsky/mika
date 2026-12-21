@@ -14,7 +14,7 @@ import time
 
 class TerminalProcess:
     def __init__(self, binary, env=None, columns=80, redirect_stderr=False,
-                 args=('--raw',), pass_fds=()):
+                 args=(), pass_fds=()):
         self.master, self.slave = pty.openpty()
         fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack('HHHH', 24, columns, 0, 0))
         self.diagnostics = b''

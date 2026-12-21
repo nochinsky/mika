@@ -132,7 +132,15 @@ int mika_engine_run(MikaEngine *engine, const float *pcm, size_t frames, const c
     status = transcribe_run(engine->session, pcm, (int)frames, &params);
     engine->timings.inference_ms = 1000.0 * (mika_now() - started);
     if (engine_abort(engine) || status == TRANSCRIBE_ERR_ABORTED) { return 130; }
-    if (status != TRANSCRIBE_OK) { return engine_failure(status, "transcribe recording"); }
+    if (status == TRANSCRIBE_ERR_OUTPUT_TRUNCATED) {
+        /* One part of the recording hit the output limit; the text of every part
+           is still available. Never lose a dictation, but never hide the gap. */
+        mika_status_clear();
+        fputs("mika: part of the recording could not be fully transcribed; "
+              "the transcript may be incomplete or repeat itself.\n", stderr);
+    } else if (status != TRANSCRIBE_OK) {
+        return engine_failure(status, "transcribe recording");
+    }
     *text = transcribe_full_text(engine->session);
     return 0;
 }

@@ -33,10 +33,12 @@ parent=$data/mika
 root=$parent/app
 models=$parent/models
 command_path=$HOME/.local/bin/mika
-model=granite-speech-5.0-470m-turboctc-Q4_K_M.gguf
+# The second file is the model used up to Mika 0.4.0.
+model_files=("$models/cohere-transcribe-2.0-nano-Q4_K_M.gguf"
+             "$models/granite-speech-5.0-470m-turboctc-Q4_K_M.gguf")
 
 validate() {
-    local path version fingerprint
+    local path version fingerprint model
     for path in "$parent" "$root" "$models"; do
         [[ ! -L $path ]] || fail "Refusing a linked application/data directory: $path"
         [[ ! -e $path || -d $path ]] || fail "Expected a directory: $path"
@@ -55,8 +57,10 @@ validate() {
     done
     if [[ $keep == 0 ]]; then
         shopt -s nullglob
-        for path in "$models/$model" "$models/$model".part.*; do
-            [[ ! -e $path || -f $path || -L $path ]] || fail "Not a model file: $path"
+        for model in "${model_files[@]}"; do
+            for path in "$model" "$model".part.*; do
+                [[ ! -e $path || -f $path || -L $path ]] || fail "Not a model file: $path"
+            done
         done
         shopt -u nullglob
     fi
@@ -179,7 +183,9 @@ if [[ -d $root ]]; then
 fi
 if [[ $keep == 0 && -d $models ]]; then
     shopt -s nullglob
-    rm -f -- "$models/$model" "$models/$model".part.*
+    for model in "${model_files[@]}"; do
+        rm -f -- "$model" "$model".part.*
+    done
     shopt -u nullglob
 fi
 # Remove coordination files last. Retain the installer lock if unrelated data or

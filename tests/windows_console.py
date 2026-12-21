@@ -34,14 +34,12 @@ input_handle = kernel.CreateFileW('CONIN$', 0xC0000000, 3, None, 3, 0, None)
 if input_handle == W.HANDLE(-1).value:
     raise C.WinError(C.get_last_error())
 try:
-    expected_text = os.environ.get('MIKA_FIXTURE_EXPECTED_OUTPUT', 'Test transcript.')
-    during_format = bool(os.environ.get('MIKA_FIXTURE_CANCEL_DURING_FORMAT'))
-    silent = bool(os.environ.get('MIKA_FIXTURE_SILENCE'))
-    cases = [('\x1b', 130, b'')] if during_format else [
-        ('\r', 3 if silent else 0, b'' if silent else (expected_text + '\r\n').encode('utf-8')),
-        ('\x1b', 130, b''), ('\x03', 130, b'')]
+    cases = [('\r', {}, [], 0, b'Test transcript.\r\n'),
+             ('\r', {}, ['--raw'], 0, b'test transcript\r\n'),
+             ('\r', {'MIKA_FIXTURE_SILENCE': '1'}, [], 3, b''),
+             ('\x1b', {}, [], 130, b''), ('\x03', {}, [], 130, b'')]
 
-    for key, expected_code, expected_output in cases:
+    for key, flags, options, expected_code, expected_output in cases:
         original_mode = W.DWORD()
         if not kernel.GetConsoleMode(input_handle, C.byref(original_mode)):
             raise C.WinError(C.get_last_error())
@@ -56,7 +54,8 @@ try:
                 if not kernel.ReadConsoleOutputCharacterW(handle, text, 2000, 0, C.byref(count)):
                     raise C.WinError(C.get_last_error())
                 return text[:count.value]
-            process = subprocess.Popen([str(Path(sys.argv[1]).resolve()), *sys.argv[2:]], stdout=subprocess.PIPE, stderr=console)
+            process = subprocess.Popen([str(Path(sys.argv[1]).resolve()), *options], stdout=subprocess.PIPE,
+                                       stderr=console, env={**os.environ, **flags})
             try:
                 deadline = time.monotonic() + 15
                 while 'Listening 00:' not in screen():
@@ -70,13 +69,6 @@ try:
                     count = W.DWORD()
                     if not kernel.WriteConsoleInputW(input_handle, C.byref(event), 1, C.byref(count)):
                         raise C.WinError(C.get_last_error())
-                if during_format:
-                    send('\r')
-                    deadline = time.monotonic() + 15
-                    while 'punctuation-test: inference started' not in screen():
-                        if process.poll() is not None or time.monotonic() >= deadline:
-                            raise AssertionError(f'No native inference marker: {screen()!r}')
-                        time.sleep(0.002)
                 send(key)
                 output, _ = process.communicate(timeout=15)
                 assert (process.returncode, output) == (expected_code, expected_output)
@@ -85,12 +77,9 @@ try:
                     raise C.WinError(C.get_last_error())
                 assert restored_mode.value == original_mode.value, (original_mode.value, restored_mode.value)
                 remaining = screen().strip('\x00 \r\n')
-                if during_format:
-                    assert remaining.endswith('Cancelled.'), repr(remaining)
-                else:
-                    expected_message = 'No speech recognized.' if expected_code == 3 else (
-                        'Cancelled.' if expected_code == 130 else '')
-                    assert remaining == expected_message, repr(remaining)
+                expected_message = 'No speech recognized.' if expected_code == 3 else (
+                    'Cancelled.' if expected_code == 130 else '')
+                assert remaining == expected_message, repr(remaining)
             finally:
                 if process.poll() is None:
                     process.kill()

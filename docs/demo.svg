@@ -14,8 +14,7 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",mo
 @keyframes f7{0%{opacity:0}31.538%{opacity:0}31.538%,39.231%{opacity:1}39.232%{opacity:0}100%{opacity:0}}
 @keyframes f8{0%{opacity:0}39.231%{opacity:0}39.231%,46.923%{opacity:1}46.924%{opacity:0}100%{opacity:0}}
 @keyframes f9{0%{opacity:0}46.923%{opacity:0}46.923%,54.615%{opacity:1}54.616%{opacity:0}100%{opacity:0}}
-@keyframes f10{0%{opacity:0}54.615%{opacity:0}54.615%,61.538%{opacity:1}61.539%{opacity:0}100%{opacity:0}}
-@keyframes f11{0%{opacity:0}61.538%{opacity:0}61.538%,66.154%{opacity:1}66.155%{opacity:0}100%{opacity:0}}
+@keyframes f10{0%{opacity:0}54.615%{opacity:0}54.615%,66.154%{opacity:1}66.155%{opacity:0}100%{opacity:0}}
 @keyframes f12{0%{opacity:0}66.154%{opacity:0}66.154%,100.000%{opacity:1}100%{opacity:1}}
 @keyframes f13{0%{opacity:0}66.154%{opacity:0}66.154%,100.000%{opacity:1}100%{opacity:1}}
 @keyframes sp{0%{opacity:0}19.231%{opacity:0}19.231%,53.077%{opacity:1}53.078%{opacity:0}100%{opacity:0}}
@@ -34,7 +33,6 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",mo
 <text x="22" y="92" class="status" style="animation-name:f8">Listening 00:03 / 05:00   Enter: finish | Esc: cancel</text>
 <text x="22" y="92" class="status" style="animation-name:f9">Listening 00:04 / 05:00   Enter: finish | Esc: cancel</text>
 <text x="22" y="92" class="status" style="animation-name:f10">Transcribing...</text>
-<text x="22" y="92" class="status" style="animation-name:f11">Formatting...</text>
 <text x="22" y="92" class="out fin" style="animation-name:f12">Please review the changes before merging.</text>
 <text x="22" y="118" class="cmd fin" style="animation-name:f13"><tspan class="p">$</tspan> </text>
 <text x="658" y="148" text-anchor="end" class="note" style="animation-name:sp">(speaking: “please review the changes before merging”, then Enter)</text>

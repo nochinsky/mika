@@ -1,16 +1,10 @@
 """Offline consistency checks for fixed assets and release metadata; no network."""
-import importlib.util
 import json
 from pathlib import Path
 import re
-import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-spec = importlib.util.spec_from_file_location('assets', ROOT / 'scripts/fetch_punctuation.py')
-assets = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(assets)
 
 
 class Metadata(unittest.TestCase):
@@ -63,14 +57,18 @@ class Metadata(unittest.TestCase):
                          'UBSAN_OPTIONS: halt_on_error=1', 'ctest --test-dir build-sanitizers'):
             self.assertIn(required, core)
 
-    def test_native_asset_identities_match_fetcher(self):
-        source = (ROOT / 'src/punctuation_backend.cpp').read_text()
-        for name, expected in [('model', assets.QUANTIZED), ('vocab', assets.ARTIFACTS['sp.model'][1:])]:
-            match = re.search(r'mika_model_verify\(' + name + r'\.c_str\(\),\s*(\d+),\s*"([a-f0-9]{64})"', source)
-            self.assertIsNotNone(match)
-            self.assertEqual((int(match[1]), match[2]), expected)
-        size = assets.ARTIFACTS['sp.model'][1]
-        self.assertIn(f'serialized({size},', (ROOT / 'src/fullstop.cpp').read_text())
+    def test_model_pin_is_consistent(self):
+        header = (ROOT / 'src/model.h').read_text()
+        def value(name):
+            return re.search(r'#define MIKA_' + name + r' "([^"]+)"', header)[1]
+        size = int(re.search(r'MIKA_MODEL_BYTES UINT64_C\((\d+)\)', header)[1])
+        self.assertEqual(value('MODEL_SIZE_TEXT'), f'{round(size / 1e6)} MB')
+        # Uninstallers and the guided recorder cannot read the C header.
+        for script in ('uninstall.sh', 'uninstall-macos.sh', 'uninstall.ps1'):
+            text = (ROOT / script).read_text(encoding='utf-8')
+            self.assertIn(value('MODEL_FILE'), text)
+            self.assertIn(value('PREVIOUS_MODEL_FILE'), text)
+        self.assertIn(value('MODEL_FILE'), (ROOT / 'scripts/guided_validation.py').read_text(encoding='utf-8'))
 
 
 if __name__ == '__main__':

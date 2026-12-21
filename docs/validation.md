@@ -23,7 +23,7 @@ separate build with `-DMIKA_SANITIZERS=ON` and run with
 ## Native and public-file tests
 
 Build normally using [CONTRIBUTING.md](../CONTRIBUTING.md). Set `MIKA_TEST_MODEL`
-to an existing verified Granite file to include raw/formatted speech, five-minute
+to an existing verified model file to include raw and default output, five-minute
 processing and real admission checks:
 
 ```sh
@@ -84,18 +84,18 @@ passages, use `tests/accuracy_passage_cases.json` and
 `tests/accuracy_passages_baseline.json`.
 
 The first command downloads a 290 MB archive once and caches it. The check
-fails if raw or formatted word error rate rises by more than 0.5 percentage
+fails if raw or default (reported as `formatted`) word error rate rises by more than 0.5 percentage
 points over [the baseline](../tests/accuracy_baseline.json), if a clip newly
 loses a negation, if more numbers are missed or sentences dropped, or if pipeline
 or word-preservation failures increase. CI runs all three sets. After
 an intended improvement, record the new numbers with `--record` and commit the
 baseline in the same change.
 
-The first baseline (v0.4.0, Linux CI) is 6.5% word error rate on 2,191
-words, raw and formatted alike, with no lost negations or pipeline failures.
-On the number set it recognizes 63 of 68 numbers (93%), with 8.4% word error
-rate on those sentences. The passage baseline, first recorded with transcribe.cpp
-v0.6.0, is 7.6% word error rate with no dropped sentences.
+The current baselines, for Cohere Transcribe 2 Nano, are 4.0% word error rate on
+the main set (about 2,200 words), 5.9% on the number set with 63 of 68 numbers recognized
+(93%), and 4.6% on the passages. There are no lost negations, dropped sentences or
+pipeline failures, and `--raw` changed no words. The previous Granite model scored
+6.5%, 8.3% and 7.6%, with the same 63 numbers recognized.
 This is read speech by volunteers on ordinary microphones. It tracks
 regressions; it is not a measure of natural dictation, which the guided
 collector below covers.
@@ -105,7 +105,7 @@ collector below covers.
 Example using an existing Linux model cache:
 
 ```sh
-model="$HOME/.local/share/mika/models/granite-speech-5.0-470m-turboctc-Q4_K_M.gguf"
+model="$HOME/.local/share/mika/models/cohere-transcribe-2.0-nano-Q4_K_M.gguf"
 python3 scripts/benchmark_durations.py --probe build/bin/mika-inference-test \
   --model "$model" --sample build/_deps/transcribe-src/samples/jfk.wav \
   --runs 5 --durations 10 60 300 --cache-modes warm evict \
@@ -123,8 +123,7 @@ is unavailable on Windows. Record power policy, background load, and run order.
 
 The probe emits `speech_gate_ms`, `asr_ms`, and `speech_admitted` on stderr.
 `benchmark_pipeline.py` measures one file with the same run and cache options.
-See [formatter measurements](punctuation.md#build-and-measurement) and
-[dated Linux results](laptop-validation.md).
+See [dated Linux results](laptop-validation.md) for the pipeline used up to v0.4.0.
 
 ## Microphone startup — Linux, explicit opt-in
 
@@ -181,7 +180,7 @@ samples indicates possible clipping, not recognition accuracy. Neither waveform
 nor OS settings are changed. Lowering an already clipped file cannot restore it.
 Incomplete manifests fail evaluation rather than silently omitting cases.
 
-The evaluator reports micro-averaged WER, preservation/fallback, failures and
+The evaluator reports micro-averaged WER, whether `--raw` kept every word, failures and
 critical-phrase flags. WER can exceed 100% through insertions. Literal checks retain
 internal punctuation/case; critical checks are exact-phrase flags, not semantic
 judgments. Number/reference alternatives must be predeclared, not added after

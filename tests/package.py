@@ -11,46 +11,29 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from fetch_punctuation import NOTICE_FILES
-
 
 
 class Package(unittest.TestCase):
-    def build(self, platform, extra=None, missing=None, change_speech=None, change_punctuation=None,
-              change_binary=None):
+    def build(self, platform, change_speech=None, change_binary=None):
         temporary = tempfile.TemporaryDirectory(prefix='Mika package ü ')
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
         stage = root / 'stage'
         binary = stage / 'bin'
-        payload = binary / 'punctuation'
-        (payload / 'licenses').mkdir(parents=True)
-        for name in NOTICE_FILES:
-            (payload / 'licenses' / name).write_text('test notice')
+        binary.mkdir(parents=True)
         windows = platform == 'windows'
         (binary / ('mika.exe' if windows else 'mika')).write_bytes(b'app')
         (binary / 'mika-inference-test').write_bytes(b'must not ship')
-        (binary / 'granite-speech.gguf').write_bytes(b'downloaded ASR must not ship')
-        names = {'model.int8.onnx', 'sp.model'} | (
-            {'mika-fullstop.dll', 'onnxruntime.dll', 'onnxruntime_providers_shared.dll'} if windows
-            else {'libmika-fullstop.dylib', 'libonnxruntime.dylib'} if platform == 'macos'
-            else {'libmika-fullstop.so', 'libonnxruntime.so'})
-        for name in names - {missing}:
-            (payload / name).write_bytes(b'test asset')
+        (binary / 'speech-model.gguf').write_bytes(b'downloaded ASR must not ship')
         if platform == 'linux':
             (stage / 'lib').mkdir()
             (stage / 'lib/libggml-cpu-test.so').write_bytes(b'test library')
-        if extra:
-            (payload / extra).write_bytes(b'must not ship')
         speech = binary / 'speech'
         speech.mkdir()
         (speech / 'silero-vad-v6.2-F32.gguf').write_bytes(b'tiny fake VAD')
         (speech / 'LICENSE.txt').write_text('test Silero notice')
         if change_speech:
             change_speech(speech)
-        if change_punctuation:
-            change_punctuation(payload)
         if change_binary:
             change_binary(binary)
         result = subprocess.run([sys.executable, ROOT / 'scripts/package.py', '--stage', stage,
@@ -73,10 +56,8 @@ class Package(unittest.TestCase):
                     names = bundle.namelist()
                     version = bundle.read('mika/VERSION')
             self.assertEqual(version, b'vtest\n')
-            self.assertIn('mika/bin/punctuation/model.int8.onnx', names)
-            self.assertEqual({name.removeprefix('mika/bin/punctuation/licenses/') for name in names
-                              if name.startswith('mika/bin/punctuation/licenses/') and not name.endswith('/licenses')},
-                             NOTICE_FILES)
+            for notice in (ROOT / 'licenses').iterdir():
+                self.assertIn('mika/licenses/' + notice.name, names)
             self.assertIn('mika/bin/speech/LICENSE.txt', names)
             self.assertEqual([name for name in names if name.endswith('.gguf')],
                              ['mika/bin/speech/silero-vad-v6.2-F32.gguf'])
@@ -85,31 +66,6 @@ class Package(unittest.TestCase):
                 self.assertIn('mika/lib/libggml-cpu-test.so', names)
             self.assertEqual(Path(str(archive) + '.sha256').read_text().split()[0],
                              hashlib.sha256(archive.read_bytes()).hexdigest())
-
-    def test_missing_or_empty_formatter_notices_are_rejected(self):
-        for name in sorted(NOTICE_FILES):
-            with self.subTest(missing=name):
-                result, archive = self.build('linux', change_punctuation=lambda payload:
-                                             (payload / 'licenses' / name).unlink())
-                self.assertNotEqual(result.returncode, 0)
-                self.assertFalse(archive.exists())
-        for platform in ('linux', 'windows', 'macos'):
-            for empty_directory in (False, True):
-                with self.subTest(platform=platform, empty_directory=empty_directory):
-                    def change(payload):
-                        if empty_directory:
-                            for path in (payload / 'licenses').iterdir():
-                                path.unlink()
-                        else:
-                            (payload / 'licenses/fullstop-LICENSE.txt').write_bytes(b'')
-                    result, archive = self.build(platform, change_punctuation=change)
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertFalse(archive.exists())
-
-    def test_unexpected_text_in_notices_is_rejected(self):
-        result, archive = self.build('linux', extra='licenses/private-transcript.txt')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(archive.exists())
 
     def test_linked_main_binary_or_bin_directory_is_rejected(self):
         for platform in ('linux', 'windows', 'macos'):
@@ -146,7 +102,7 @@ class Package(unittest.TestCase):
 
     @unittest.skipUnless(os.name == 'nt', 'Windows directory junctions')
     def test_junction_payload_roots_are_rejected(self):
-        for name in ('', 'punctuation', 'punctuation/licenses', 'speech'):
+        for name in ('', 'speech'):
             with self.subTest(junction=name):
                 def change(binary):
                     item = binary / name
@@ -159,50 +115,11 @@ class Package(unittest.TestCase):
                 self.assertFalse(archive.exists())
 
     def test_empty_runtime_files_are_rejected(self):
-        for name in ('mika', 'punctuation/model.int8.onnx', 'speech/silero-vad-v6.2-F32.gguf',
-                     'speech/LICENSE.txt'):
+        for name in ('mika', 'speech/silero-vad-v6.2-F32.gguf', 'speech/LICENSE.txt'):
             with self.subTest(empty=name):
                 result, archive = self.build('linux', change_binary=lambda binary: (binary / name).write_bytes(b''))
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(archive.exists())
-
-    def test_incomplete_payload_is_rejected(self):
-        for platform in ('linux', 'windows', 'macos'):
-            result, archive = self.build(platform, missing='sp.model')
-            self.assertNotEqual(result.returncode, 0)
-            self.assertFalse(archive.exists())
-
-    def test_unexpected_data_or_private_audio_is_rejected(self):
-        for name in ('recording.wav', 'fullstop.fp32.onnx', 'licenses/recording.wav'):
-            result, archive = self.build('linux', extra=name)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertFalse(archive.exists())
-
-    def test_linked_formatter_payload_members_and_notices_are_rejected(self):
-        for platform in ('linux', 'windows', 'macos'):
-            for name in (None, 'model.int8.onnx', 'sp.model', 'licenses', 'licenses/fullstop-NOTICE.txt'):
-                with self.subTest(platform=platform, name=name):
-                    def change(payload):
-                        item = payload / name if name else payload
-                        target = payload.parent / ('linked-' + (name or 'payload').replace('/', '-'))
-                        item.rename(target)
-                        try:
-                            os.symlink(target, item, target_is_directory=target.is_dir())
-                        except (OSError, NotImplementedError) as error:
-                            self.skipTest('Host cannot create test symlinks: ' + str(error))
-                    result, archive = self.build(platform, change_punctuation=change)
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertFalse(archive.exists())
-
-    def test_unexpected_formatter_special_entries_are_rejected(self):
-        def change(payload):
-            try:
-                (payload / 'unexpected').symlink_to(payload / 'missing')
-            except (OSError, NotImplementedError) as error:
-                self.skipTest(str(error))
-        result, archive = self.build('linux', change_punctuation=change)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(archive.exists())
 
     def test_missing_speech_assets_are_rejected(self):
         for platform in ('linux', 'windows', 'macos'):
@@ -219,7 +136,7 @@ class Package(unittest.TestCase):
 
     def test_extra_speech_files_or_directories_are_rejected(self):
         for platform in ('linux', 'windows', 'macos'):
-            for name in ('recording.wav', 'granite-speech.gguf', '.private', 'extra'):
+            for name in ('recording.wav', 'speech-model.gguf', '.private', 'extra'):
                 with self.subTest(platform=platform, name=name):
                     def change(speech):
                         if name == 'extra':

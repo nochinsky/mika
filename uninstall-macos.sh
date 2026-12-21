@@ -23,9 +23,11 @@ parent=$HOME/Library/Application\ Support/Mika
 root=$parent/app
 models=$parent/models
 lock=$parent/.maintenance-lock
-model=granite-speech-5.0-470m-turboctc-Q4_K_M.gguf
+# The second file is the model used up to Mika 0.4.0.
+model_files=("$models/cohere-transcribe-2.0-nano-Q4_K_M.gguf"
+             "$models/granite-speech-5.0-470m-turboctc-Q4_K_M.gguf")
 validate() {
-    local path version hash
+    local path version hash model
     for path in "$parent" "$root" "$models"; do
         [[ ! -L $path && ( ! -e $path || -d $path ) ]] || fail "Unsafe application/data directory: $path"
     done
@@ -39,14 +41,16 @@ validate() {
     fi
     [[ ! -L $models/.download.lock && ( ! -e $models/.download.lock || -f $models/.download.lock ) ]] || fail 'Unsafe model lock.'
     shopt -s nullglob
-    for path in "$models/$model" "$models/$model".part.*; do
-        [[ ! -e $path || -f $path || -L $path ]] || fail "Not a model file: $path"
+    for model in "${model_files[@]}"; do
+        for path in "$model" "$model".part.*; do
+            [[ ! -e $path || -f $path || -L $path ]] || fail "Not a model file: $path"
+        done
     done
     shopt -u nullglob
 }
 check_active() {
     local path
-    for path in "$root/bin/mika" "$models/$model" "$models/.download.lock"; do
+    for path in "$root/bin/mika" "${model_files[@]}" "$models/.download.lock"; do
         if [[ -f $path ]] && lsof -t "$path" >/dev/null 2>&1; then
             fail 'Mika or a model download is active. Close Mika and try again.'
         fi
@@ -131,7 +135,9 @@ if [[ -d $root ]]; then
 fi
 if [[ $keep == 0 && -d $models ]]; then
     shopt -s nullglob
-    rm -f "$models/$model" "$models/$model".part.*
+    for model in "${model_files[@]}"; do
+        rm -f "$model" "$model".part.*
+    done
     shopt -u nullglob
 fi
 if [[ -d $models ]]; then

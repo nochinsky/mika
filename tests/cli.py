@@ -33,7 +33,7 @@ class Arguments(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn(b"Enter", result.stdout)
         self.assertIn(b"5 minutes", result.stdout)
-        self.assertIn(b"279 MB", result.stdout)
+        self.assertIn(b"335 MB", result.stdout)
         self.assertIn(b"--raw", result.stdout)
         self.assertIn(b"3 no speech", result.stdout)
         self.assertNotIn(b"--punctuate", result.stdout)
@@ -85,8 +85,8 @@ class Arguments(unittest.TestCase):
         env = {**os.environ, "MIKA_FIXTURE_AUDIO_ERROR": "1"}
         for args in ((path,), ("--raw", path), (path, "--raw"), ("--", path), ("--raw", "--", path)):
             result = self.run_cli(*args, env=env, executable=FIXTURE)
-            self.assertEqual((result.returncode, result.stdout),
-                             (0, ("Test transcript." + os.linesep).encode()), result.stderr)
+            expected = "test transcript" if "--raw" in args else "Test transcript."
+            self.assertEqual((result.returncode, result.stdout), (0, (expected + os.linesep).encode()), result.stderr)
             self.assertNotIn(b"no controlling terminal", result.stderr)
 
     def test_file_name_starting_with_dash_needs_separator(self):
@@ -153,7 +153,7 @@ class Controls(unittest.TestCase):
         # before the parent observes restoration (success and cancellation).
         command = ('trap "" INT TERM; ' + shlex.quote(FIXTURE) + ' --raw; result=$?; '
                    'printf "CHILD_STATUS:%s\\n" "$result" >&2; read -r ack; exit "$result"')
-        for key, expected in ((b'\r', (0, b'Test transcript.\n')), (b'\x1b', (130, b'')), (b'\x03', (130, b''))):
+        for key, expected in ((b'\r', (0, b'test transcript\n')), (b'\x1b', (130, b'')), (b'\x03', (130, b''))):
             process = TerminalProcess(binary='/bin/bash', args=('-c', command))
             self.addCleanup(process.close)
             process.wait_for(b'Listening 00:')
@@ -276,16 +276,31 @@ class Controls(unittest.TestCase):
         self.assertEqual(process.finish(), (3, b""))
         self.assertIn(b"No speech recognized", process.messages)
 
-    def test_whitespace_only_is_no_speech(self):
-        process = self.start(MIKA_FIXTURE_TEXT=" \t\n")
-        process.send(b"\r")
-        self.assertEqual(process.finish(), (3, b""))
-        self.assertIn(b"No speech recognized", process.messages)
+    def test_no_speech_prints_only_the_message(self):
+        for args, flags in [((), {"MIKA_FIXTURE_TEXT": " \t\n"}), ((), {"MIKA_FIXTURE_TEXT": ""}),
+                            (("--raw",), {"MIKA_FIXTURE_TEXT": " \t\n"}),
+                            # Nothing is left once --raw drops the punctuation.
+                            (("--raw",), {"MIKA_FIXTURE_TEXT": "..."}),
+                            ((), {"MIKA_FIXTURE_GATE_REJECT": "1"}), (("--raw",), {"MIKA_FIXTURE_GATE_REJECT": "1"})]:
+            process = TerminalProcess(binary=FIXTURE, args=args, redirect_stderr=True,
+                                      env={"MIKA_FIXTURE_LIMIT": "1", **flags})
+            self.addCleanup(process.close)
+            self.assertEqual(process.finish(), (3, b""), (args, flags))
+            self.assertEqual(process.diagnostics, b"No speech recognized.\n")
+
+    def test_raw_drops_only_punctuation_and_capitals(self):
+        text = "Don't run Caf\u00e9.py at 10:30, OK?"
+        for args, expected in [((), text), (("--raw",), "don't run caf\u00e9.py at 10:30 ok")]:
+            process = TerminalProcess(binary=FIXTURE, args=args, redirect_stderr=True,
+                                      env={"MIKA_FIXTURE_LIMIT": "1", "MIKA_FIXTURE_TEXT": text})
+            self.addCleanup(process.close)
+            self.assertEqual(process.finish(), (0, (expected + "\n").encode()))
+            self.assertEqual(process.diagnostics, b"")
 
     def test_agent_command_only_runs_after_a_transcript(self):
         import shlex
         command = f'prompt=$({shlex.quote(FIXTURE)} --raw) && printf "AGENT:%s\\n" "$prompt"'
-        for flags, expected in [({}, (0, b'AGENT:Test transcript.\n')),
+        for flags, expected in [({}, (0, b'AGENT:test transcript\n')),
                                 ({'MIKA_FIXTURE_SILENCE': '1'}, (3, b'')),
                                 ({'MIKA_FIXTURE_INFERENCE_ERROR': '1'}, (1, b''))]:
             process = TerminalProcess(binary='/bin/bash', args=('-c', command),
@@ -315,7 +330,22 @@ class Controls(unittest.TestCase):
                 process.wait_for(b"Download now?")
                 process.send(key)
                 self.assertEqual(process.finish(), (130, b""))
+                self.assertNotIn(b"older Mika version", process.messages)
                 self.assertEqual(list(Path(directory).iterdir()), [])
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "XDG paths are Linux-specific")
+    def test_older_model_is_mentioned_and_kept_when_declined(self):
+        with tempfile.TemporaryDirectory() as directory:
+            older = Path(directory) / "mika/models/granite-speech-5.0-470m-turboctc-Q4_K_M.gguf"
+            older.parent.mkdir(parents=True)
+            older.write_bytes(b"older model")
+            process = TerminalProcess(binary=MIKA, env={"XDG_DATA_HOME": directory, "HOME": directory})
+            self.addCleanup(process.close)
+            process.wait_for(b"Download now?")
+            self.assertIn(b"replaces the model of an older Mika version, which is then deleted", process.messages)
+            process.send(b"n")
+            self.assertEqual(process.finish(), (130, b""))
+            self.assertEqual(older.read_bytes(), b"older model")
 
     def test_file_in_terminal_can_be_cancelled(self):
         with tempfile.NamedTemporaryFile(suffix=".wav") as audio:

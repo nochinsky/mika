@@ -39,8 +39,6 @@ jobs:
         run: |
           python tests/macos_scripts.py
           python tests/release_publish.py
-      - name: Install pinned build-only conversion tools
-        run: python -m pip install -r scripts/requirements-punctuation.txt
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: dependency-cache
         with:
@@ -63,18 +61,16 @@ jobs:
             -DPython3_EXECUTABLE="${{ steps.python.outputs.python-path }}" \
             -DMIKA_TEST_MODEL="$PWD/build/test-model.gguf"
           cmake --build build --parallel 3
-      - name: Native unit, PTY, formatter, real-file and five-minute tests (no microphone)
+      - name: Native unit, PTY, real-file and five-minute tests (no microphone)
         run: |
           export PATH="$(brew --prefix openssl@3)/bin:$PATH"
           python scripts/fetch_test_model.py build/bin/mika-download-test "$PWD/build/test-model.gguf"
           ctest --test-dir build --output-on-failure
-      - name: Stage and ad-hoc sign experimental binaries
+      - name: Stage and ad-hoc sign the experimental binary
         run: |
           cmake --install build --prefix "$PWD/stage"
           cmake --install build --prefix "$PWD/stage" --component Validation
-          for binary in stage/bin/mika stage/bin/punctuation/*.dylib; do
-            codesign --force --sign - "$binary"
-          done
+          codesign --force --sign - stage/bin/mika
       - name: Package and validate installed/relocated CPU inference and removal
         run: |
           version=$(awk '/^project\(mika VERSION / { print "v" $3 }' CMakeLists.txt)
@@ -83,8 +79,6 @@ jobs:
           python scripts/check_macos_package.py --build build --stage stage \
             --archive dist/mika-macos-arm64.tar.gz --model "$PWD/build/test-model.gguf" \
             --sample "$PWD/build/_deps/transcribe-src/samples/jfk.wav"
-          python scripts/evaluate_punctuation.py --probe build/bin/mika-punctuation-test \
-            --assets build/bin/punctuation --output build/macos-quality-report.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -175,8 +169,6 @@ jobs:
         id: python
         with:
           python-version: '3.12'
-      - name: Install pinned developer-only model conversion tools
-        run: python -m pip install --requirement scripts/requirements-punctuation.txt
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: dependency-cache
         with:
@@ -271,18 +263,12 @@ jobs:
             --sample "$env:GITHUB_WORKSPACE/build/_deps/transcribe-src/samples/jfk.wav" `
             --installer-fixture "$env:GITHUB_WORKSPACE/build/bin/Release/mika-install-fixture.exe"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Record formatting and resource measurements
+      - name: Record timing and memory measurements
         shell: bash
         run: |
           bin=build/bin
           suffix=''
           if [[ "$RUNNER_OS" == Windows ]]; then bin=build/bin/Release; suffix=.exe; fi
-          python scripts/evaluate_punctuation.py --probe "$bin/mika-punctuation-test$suffix" \
-            --assets "$bin/punctuation" --output build/quality-report.json
-          python scripts/evaluate_punctuation.py --probe "$bin/mika-punctuation-test$suffix" \
-            --assets "$bin/punctuation" --corpus tests/punctuation_holdout.json --output build/holdout-report.json
-          python scripts/benchmark_punctuation.py --probe "$bin/mika-punctuation-test$suffix" \
-            --assets "$bin/punctuation" --output build/resource-report.json
           python scripts/benchmark_pipeline.py --probe "$bin/mika-inference-test$suffix" \
             --model "$PWD/build/test-model.gguf" --sample "$PWD/build/_deps/transcribe-src/samples/jfk.wav" \
             --output build/pipeline-report.json

@@ -6,7 +6,6 @@ import shutil
 import tarfile
 import tempfile
 import zipfile
-from fetch_punctuation import NOTICE_FILES
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--stage', type=Path, required=True)
@@ -49,29 +48,7 @@ with tempfile.TemporaryDirectory() as temporary:
             shutil.copy2(library, root / 'lib' / library.name, follow_symlinks=False)
         if not list((root / 'lib').glob('*ggml-cpu*')):
             raise SystemExit('Missing CPU dispatch modules in installed package')
-    # Keep the existing build-prepared payload, not a second model distribution
-    # mechanism. Reject accidental private inputs/build files before copying it.
-    punctuation = args.stage / 'bin' / 'punctuation'
-    required = {'model.int8.onnx', 'sp.model'} | (
-        {'mika-fullstop.dll', 'onnxruntime.dll', 'onnxruntime_providers_shared.dll'}
-        if args.platform == 'windows' else
-        {'libmika-fullstop.dylib', 'libonnxruntime.dylib'} if args.platform == 'macos' else
-        {'libmika-fullstop.so', 'libonnxruntime.so'})
-    notices = punctuation / 'licenses'
-    if linked(punctuation) or not punctuation.is_dir() or linked(notices) or not notices.is_dir():
-        raise SystemExit('Missing or linked installed formatting payload/notices')
     # Never dereference a staged link into unrelated/private build-machine data.
-    entries = list(punctuation.iterdir())
-    if ({item.name for item in entries} != required | {'licenses'} or
-            any(not payload_file(item) for item in entries if item.name != 'licenses')):
-        raise SystemExit('Incomplete, linked or unexpected files in formatting payload')
-    # Use the pinned preparation inventory, without fetching or converting.
-    # Legal/provenance text is mandatory; a .txt extension is not a safe allowlist.
-    required_notices = NOTICE_FILES
-    if ({item.name for item in notices.iterdir()} != required_notices or
-            any(not payload_file(item) for item in notices.iterdir())):
-        raise SystemExit('Missing, empty, linked or unexpected formatting notices')
-    shutil.copytree(punctuation, root / 'bin' / 'punctuation')
     # The CPU VAD is mandatory even in raw mode. Package only the fixed,
     # build-verified asset and its notice, never ASR caches or private audio.
     speech = args.stage / 'bin' / 'speech'

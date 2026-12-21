@@ -95,7 +95,8 @@ function Invoke-MikaUninstall([string]$Parent, [bool]$KeepModel, [bool]$Yes) {
     $root = Join-Path $Parent 'app'
     $models = Join-Path $Parent 'models'
     $bin = Join-Path $root 'bin'
-    $model = 'granite-speech-5.0-470m-turboctc-Q4_K_M.gguf'
+    # The second file is the model used up to Mika 0.4.0.
+    $modelNames = @('cohere-transcribe-2.0-nano-Q4_K_M.gguf', 'granite-speech-5.0-470m-turboctc-Q4_K_M.gguf')
     Assert-MikaInstallation $Parent
     Write-Host "Mika will remove:`n  App: $root"
     if ($KeepModel) { Write-Host "  Speech model will be kept: $models" }
@@ -124,7 +125,7 @@ function Invoke-MikaUninstall([string]$Parent, [bool]$KeepModel, [bool]$Yes) {
         Assert-MikaInstallation $Parent
         $modelFiles = @()
         if (-not $KeepModel -and $null -ne (Get-MikaItem $models)) {
-            $pattern = '^' + [regex]::Escape($model) + '(\.part\..+)?$'
+            $pattern = '^(' + (($modelNames | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')(\.part\..+)?$'
             $modelFiles = @(Get-ChildItem -LiteralPath $models -Force | Where-Object { $_.Name -match $pattern })
             foreach ($file in $modelFiles) {
                 if ($file.PSIsContainer) { throw "Not a model file: $($file.FullName)" }

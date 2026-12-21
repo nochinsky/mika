@@ -3,7 +3,7 @@
 #include "miniaudio.h"
 #include "platform.h"
 #include "model.h"
-#include "punctuation.h"
+#include "raw_text.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,28 +44,18 @@ int main(int argc, char **argv)
     MikaEngineTimings timings = mika_engine_timings(engine);
     fprintf(stderr, "speech_gate_ms=%.3f asr_ms=%.3f speech_admitted=%d\n",
             timings.speech_gate_ms, timings.inference_ms, timings.speech_admitted);
-    char *raw = NULL, *formatted = NULL;
-    if (!result && (!text || !text[strspn(text, " \t\r\n\v\f")])) { result = 3; }
-    if (!result && !raw_mode && text && mika_punctuation_input_valid(text)) {
+    char *raw = NULL;
+    if (!result && raw_mode && text) {
         raw = malloc(strlen(text) + 1);
-        /* Match the CLI: copy-allocation failure keeps valid borrowed raw text,
-           rather than turning a recoverable formatting failure into ASR loss. */
         if (raw) {
             strcpy(raw, text);
-            mika_engine_close(engine);
-            engine = NULL;
-            ma_free(pcm, NULL);
-            pcm = NULL;
-            double formatting_start = mika_now();
-            int formatting = mika_punctuation_run(NULL, raw, NULL, NULL, &formatted, NULL, NULL);
-            fprintf(stderr, "formatting=%d format_ms=%.3f\n", formatting,
-                    1000.0 * (mika_now() - formatting_start));
-            text = formatted ? formatted : raw;
-            if (formatting == 130) { result = 130; }
-        }
+            mika_raw_text(raw);
+            text = raw;
+        } else { result = 1; }
     }
+    if (!result && (!text || !text[strspn(text, " \t\r\n\v\f")])) { result = 3; }
     if (!result) {
-        if (puts(text ? text : "") == EOF || fflush(stdout) != 0) { result = 1; }
+        if (puts(text) == EOF || fflush(stdout) != 0) { result = 1; }
         fprintf(stderr, "audio=%.2fs load=%.3fs inference=%.3fs verify_ms=%.3f model_ready_ms=%.3f\n",
                 (double)frames / 16000.0, loaded - start, inferred - loaded,
                 (verified_at - pipeline_start) * 1000.0,
@@ -73,7 +63,6 @@ int main(int argc, char **argv)
     }
     mika_engine_close(engine);
     ma_free(pcm, NULL);
-    free(formatted);
     free(raw);
     fprintf(stderr, "pipeline_ms=%.3f peak_rss_kib=%" PRIu64 "\n",
             (mika_now() - pipeline_start) * 1000.0, peak_rss_kib());

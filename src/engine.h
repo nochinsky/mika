@@ -17,7 +17,8 @@ int mika_engine_open(const char *model_path, MikaCancelled cancelled, void *user
 /* Mandatory bundled speech admission precedes ASR, also in raw mode. PCM is
  * borrowed unchanged for this synchronous call. Returns 0, no speech 3,
  * failure 1 or abort 130. *text is cleared first, then borrowed until next run
- * or close. The caller retains the reason behind a boolean abort callback. */
+ * or close. If the model hits its output limit, a warning is printed and the
+ * incomplete text is returned as success. The caller retains the reason behind a boolean abort callback. */
 int mika_engine_run(MikaEngine *engine, const float *pcm, size_t frames,
                     const char **text);
 MikaEngineTimings mika_engine_timings(const MikaEngine *engine);

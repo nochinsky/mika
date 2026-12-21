@@ -5,6 +5,10 @@ Measurements from **2026-10-18**, with a speech-admission follow-up on
 certification or natural-dictation accuracy. See [validation methods](validation.md)
 to reproduce them.
 
+They describe the pipeline used up to v0.4.0: Granite Speech recognition followed by
+a separate FullStop formatter. Later versions use one Cohere model instead, so the
+timings, memory and formatting scores below do not apply to them.
+
 ## Environment
 
 - Intel Core Ultra 5 125H, 14 cores / 18 logical CPUs, approximately 16 GB RAM.
@@ -75,7 +79,7 @@ all expected public-speech segments and the final phrase in both modes.
 All 90 public examples preserved words/order with zero fallbacks. Original/additional
 punctuation F1 was 80.4%/90.0%; case F1 89.7%/92.0%; question recall 10/10 and 16/16,
 with no extra questions. References were unchanged; advisory original targets
-remain unmet. See [formatting limitations](punctuation.md#quality-and-limitations).
+remain unmet.
 
 Five-process median full formatting-stage cost was **135.8 ms / 121.1 MiB** for
 18 words and **263.8 ms / 121.3 MiB** for 748 repeated-public-speech words. Memory

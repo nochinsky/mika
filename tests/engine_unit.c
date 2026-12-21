@@ -105,7 +105,9 @@ void transcribe_run_params_init(struct transcribe_run_params *p) { memset(p, 0, 
 transcribe_status transcribe_run(struct transcribe_session *p, const float *pcm, int frames, const struct transcribe_run_params *params)
 {
     assert(p == &asr && pcm == original && frames == 1600 && strcmp(params->language, "en") == 0);
-    ++asr_runs; return fail_stage == 10 ? TRANSCRIBE_ERR_INVALID_ARG : TRANSCRIBE_OK;
+    ++asr_runs;
+    return fail_stage == 10 ? TRANSCRIBE_ERR_INVALID_ARG :
+           fail_stage == 11 ? TRANSCRIBE_ERR_OUTPUT_TRUNCATED : TRANSCRIBE_OK;
 }
 const char *transcribe_full_text(struct transcribe_session *p) { assert(p == &asr); return "thank you"; }
 static void closed(MikaEngine *engine)
@@ -139,6 +141,9 @@ int main(void)
         fail_stage = stage; text = "stale";
         assert(mika_engine_run(engine, pcm, 1600, &text) == 1 && !text);
     }
+    /* Output cut short is still returned: losing a whole dictation is worse. */
+    fail_stage = 11; text = NULL;
+    assert(mika_engine_run(engine, pcm, 1600, &text) == 0 && strcmp(text, "thank you") == 0);
     fail_stage = 0; malformed = 1;
     assert(mika_engine_run(engine, pcm, 1600, &text) == 1 && !text);
     malformed = 0; segments = -1;

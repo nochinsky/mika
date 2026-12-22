@@ -22,7 +22,7 @@ static size_t download_write(char *data, size_t size, size_t count, void *userda
     struct Download *download = userdata;
     if (size && count > SIZE_MAX / size) { return 0; }
     size_t bytes = size * count;
-    if (mika_cancelled(NULL) || (uint64_t)bytes > download->limit - download->bytes) { return 0; }
+    if (mika_cancelled() || (uint64_t)bytes > download->limit - download->bytes) { return 0; }
     size_t written = fwrite(data, 1, bytes, download->file);
     download->bytes += (uint64_t)written;
     if (EVP_DigestUpdate(download->hash, data, written) != 1) { return 0; }
@@ -37,7 +37,7 @@ static int download_progress(void *userdata, curl_off_t total, curl_off_t curren
     if (download->terminal && !download->stop_result) {
         download->stop_result = mika_terminal_poll_cancel(download->terminal);
     }
-    if (mika_cancelled(NULL) || download->stop_result) { return 1; }
+    if (mika_cancelled() || download->stop_result) { return 1; }
     int percent = download->limit ? (int)(100.0 * (double)download->bytes / (double)download->limit) : 0;
     if (download->show_progress && percent != download->last_percent) {
         fprintf(stderr, "\r  Downloading model: %3d%%", percent);
@@ -57,9 +57,9 @@ int mika_model_download(const char *url, const char *destination, uint64_t expec
     download.terminal = terminal;
     download.last_percent = -1;
     download.show_progress = mika_stderr_is_terminal();
-    if (mika_cancelled(NULL)) { return 130; }
+    if (mika_cancelled()) { return 130; }
     if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
-        fputs("mika: cannot initialize HTTPS downloads.\n", stderr);
+        mika_error("cannot initialize HTTPS downloads.");
         return 1;
     }
     CURL *curl = curl_easy_init();
@@ -67,7 +67,7 @@ int mika_model_download(const char *url, const char *destination, uint64_t expec
     download.file = mika_temp_file(destination, &temporary);
     if (!curl || !download.hash || !download.file ||
         EVP_DigestInit_ex(download.hash, EVP_sha256(), NULL) != 1) {
-        fputs("mika: cannot create a private model download file.\n", stderr);
+        mika_error("cannot create a private model download file.");
         goto done;
     }
     char error[CURL_ERROR_SIZE] = {0};
@@ -118,48 +118,48 @@ int mika_model_download(const char *url, const char *destination, uint64_t expec
     SET_OPTION(CURLOPT_XFERINFODATA, &download);
 #undef SET_OPTION
     if (setting != CURLE_OK) {
-        fprintf(stderr, "mika: cannot configure HTTPS download: %s.\n", curl_easy_strerror(setting));
+        mika_error("cannot configure HTTPS download: %s.", curl_easy_strerror(setting));
         goto done;
     }
     CURLcode transfer = curl_easy_perform(curl);
     if (download.show_progress) { fputc('\n', stderr); }
-    if (mika_cancelled(NULL) || download.stop_result == 130) { result = 130; goto done; }
+    if (mika_cancelled() || download.stop_result == 130) { result = 130; goto done; }
     if (download.stop_result) {
-        fputs("mika: lost the controlling terminal; download discarded.\n", stderr);
+        mika_error("lost the controlling terminal; download discarded.");
         goto done;
     }
     long response = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response);
     if (transfer != CURLE_OK || response != 200) {
-        fprintf(stderr, "mika: download failed: %s (HTTP %ld).\n",
-                error[0] ? error : curl_easy_strerror(transfer), response);
+        mika_error("download failed: %s (HTTP %ld).",
+                   error[0] ? error : curl_easy_strerror(transfer), response);
         goto done;
     }
     unsigned char digest[EVP_MAX_MD_SIZE];
     unsigned digest_bytes = 0;
     char hex[65];
     if (EVP_DigestFinal_ex(download.hash, digest, &digest_bytes) != 1 || digest_bytes != 32) {
-        fputs("mika: cannot finish the model checksum.\n", stderr);
+        mika_error("cannot finish the model checksum.");
         goto done;
     }
     mika_sha256_hex(digest, hex);
     if (download.bytes != expected_bytes || strcmp(hex, expected_sha256) != 0) {
-        fputs("mika: model size or SHA-256 mismatch; download discarded.\n", stderr);
+        mika_error("model size or SHA-256 mismatch; download discarded.");
         goto done;
     }
     if (mika_flush_file(download.file) != 0) {
-        fputs("mika: cannot flush the downloaded model to disk.\n", stderr);
+        mika_error("cannot flush the downloaded model to disk.");
         goto done;
     }
     int close_result = fclose(download.file);
     download.file = NULL;
     if (close_result != 0) {
-        fputs("mika: cannot close the downloaded model file.\n", stderr);
+        mika_error("cannot close the downloaded model file.");
         goto done;
     }
-    if (mika_cancelled(NULL)) { result = 130; goto done; }
+    if (mika_cancelled()) { result = 130; goto done; }
     if (mika_replace_file(temporary, destination) != 0) {
-        fputs("mika: cannot publish the verified model in its data directory.\n", stderr);
+        mika_error("cannot publish the verified model in its data directory.");
         goto done;
     }
     result = 0;
@@ -190,8 +190,7 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
     char *previous = directory ? mika_path_join(directory, MIKA_PREVIOUS_MODEL_FILE) : NULL;
     MikaFileLock *lock = NULL;
     if (!path) {
-        mika_status_clear();
-        fputs("mika: cannot resolve a writable per-user model directory.\n", stderr);
+        mika_error("cannot resolve a writable per-user model directory.");
         goto done;
     }
     int valid = mika_model_verify(path, MIKA_MODEL_BYTES, MIKA_MODEL_SHA256);
@@ -199,13 +198,13 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
     if (valid == MIKA_MODEL_VALID) { result = 0; goto done; }
     mika_status_clear();
     if (valid == MIKA_MODEL_IO_ERROR) {
-        fprintf(stderr, "mika: cannot read model at %s. Check file permissions.\n", path);
+        mika_error("cannot read model at %s. Check file permissions.", path);
         goto done;
     }
     if (!terminal) {
         /* Consent is only ever read from a terminal, never from stdin or a script. */
-        fputs("mika: the speech model is missing or incomplete. Run 'mika' once in an\n"
-              "      interactive terminal to download it, then retry.\n", stderr);
+        mika_error("the speech model is missing or incomplete. Run 'mika' once in an\n"
+                   "      interactive terminal to download it, then retry.");
         goto done;
     }
     const int replaces_previous = previous_model_exists(previous);
@@ -218,11 +217,12 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
     fputs("  Download now? [y/N] ", stderr);
     fflush(stderr);
     for (;;) {
-        if (mika_cancelled(NULL)) { result = 130; goto done; }
+        if (mika_cancelled()) { result = 130; goto done; }
         int key = mika_terminal_key(terminal, 100);
         if (key == MIKA_KEY_TIMEOUT) { continue; }
         if (key == MIKA_KEY_ERROR) {
-            fputs("\nmika: lost the controlling terminal.\n", stderr);
+            fputc('\n', stderr);
+            mika_error("lost the controlling terminal.");
             goto done;
         }
         if (key != 'y' && key != 'Y') {
@@ -234,12 +234,12 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
         break;
     }
     if (mika_mkdirs(directory) != 0) {
-        fprintf(stderr, "mika: cannot create model directory: %s.\n", directory);
+        mika_error("cannot create model directory: %s.", directory);
         goto done;
     }
     lock = mika_lock_acquire(directory);
     if (!lock) {
-        fputs("mika: cannot lock the model directory; another Mika may be preparing it. Try again.\n", stderr);
+        mika_error("cannot lock the model directory; another Mika may be preparing it. Try again.");
         goto done;
     }
     /* Another process may have completed installation while we asked for consent. */
@@ -250,7 +250,7 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
     result = mika_model_download(MIKA_MODEL_URL, path, MIKA_MODEL_BYTES, MIKA_MODEL_SHA256, terminal);
     if (!result) {
         if (replaces_previous && mika_remove_file(previous) != 0) {
-            fprintf(stderr, "mika: cannot delete the older model: %s\n", previous);
+            mika_error("cannot delete the older model: %s", previous);
         }
         fputs("  Model ready.\n", stderr);
     }

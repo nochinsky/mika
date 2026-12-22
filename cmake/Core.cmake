@@ -10,8 +10,10 @@ function(mika_warnings target)
         target_compile_options(${target} PRIVATE /W4 /utf-8)
         target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
     else()
-        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-        target_compile_definitions(${target} PRIVATE _POSIX_C_SOURCE=200809L)
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow
+            -Werror=implicit-function-declaration)
+        # POSIX.1-2008 with XSI; glibc declares realpath only with the latter.
+        target_compile_definitions(${target} PRIVATE _XOPEN_SOURCE=700)
         if(APPLE)
             # Keep safe-open/flock extensions visible alongside POSIX on Darwin.
             target_compile_definitions(${target} PRIVATE _DARWIN_C_SOURCE=1)
@@ -26,8 +28,8 @@ if(WIN32)
 endif()
 mika_warnings(mika_platform)
 
-add_library(mika_assets STATIC "${MIKA_SOURCE_DIR}/src/assets.cpp")
-target_include_directories(mika_assets PUBLIC "${MIKA_SOURCE_DIR}/src")
+add_library(mika_assets STATIC "${MIKA_SOURCE_DIR}/src/assets.c")
+target_link_libraries(mika_assets PUBLIC mika_platform)
 mika_warnings(mika_assets)
 
 # Offline asset validation has no downloader/network dependency.

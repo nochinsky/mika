@@ -1,7 +1,7 @@
 #include "platform.h"
 
 #include <errno.h>
-#include <limits.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -49,6 +49,17 @@ wchar_t *mika_wide_path(const char *text)
     return wide;
 }
 
+char *mika_utf8_path(const wchar_t *wide)
+{
+    int length = WideCharToMultiByte(CP_UTF8, 0, wide, -1, NULL, 0, NULL, NULL);
+    char *text = length > 0 ? malloc((size_t)length) : NULL;
+    if (text && !WideCharToMultiByte(CP_UTF8, 0, wide, -1, text, length, NULL, NULL)) {
+        free(text);
+        return NULL;
+    }
+    return text;
+}
+
 void mika_console_utf8(void)
 {
     if (console_prepared) { return; }
@@ -66,9 +77,8 @@ int mika_platform_init(void)
     return SetConsoleCtrlHandler(console_interrupt, TRUE) ? 0 : -1;
 }
 
-int mika_cancelled(void *unused)
+int mika_cancelled(void)
 {
-    (void)unused;
     return InterlockedCompareExchange(&interrupted, 0, 0) != 0;
 }
 
@@ -155,12 +165,7 @@ char *mika_model_directory(void)
 {
     PWSTR wide = NULL;
     if (FAILED(SHGetKnownFolderPath(&FOLDERID_LocalAppData, 0, NULL, &wide))) { return NULL; }
-    int length = WideCharToMultiByte(CP_UTF8, 0, wide, -1, NULL, 0, NULL, NULL);
-    char *base = length > 0 ? malloc((size_t)length) : NULL;
-    if (base && !WideCharToMultiByte(CP_UTF8, 0, wide, -1, base, length, NULL, NULL)) {
-        free(base);
-        base = NULL;
-    }
+    char *base = mika_utf8_path(wide);
     CoTaskMemFree(wide);
     char *path = base ? mika_path_join(base, "Mika/models") : NULL;
     free(base);
@@ -307,7 +312,7 @@ int mika_platform_init(void)
     return sigaction(SIGPIPE, &action, NULL);
 }
 
-int mika_cancelled(void *unused) { (void)unused; return interrupted != 0; }
+int mika_cancelled(void) { return interrupted != 0; }
 
 double mika_now(void)
 {
@@ -512,6 +517,17 @@ void mika_status_clear(void)
     status_erase();
     fflush(stderr);
     status_unlock();
+}
+
+void mika_error(const char *format, ...)
+{
+    mika_status_clear();
+    va_list arguments;
+    va_start(arguments, format);
+    fputs("mika: ", stderr);
+    vfprintf(stderr, format, arguments);
+    fputc('\n', stderr);
+    va_end(arguments);
 }
 
 int mika_terminal_poll_cancel(MikaTerminal *terminal)

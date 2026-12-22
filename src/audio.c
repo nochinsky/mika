@@ -35,20 +35,17 @@ int mika_audio_start(MikaAudio **out)
     *out = NULL;
     MikaAudio *audio = calloc(1, sizeof(*audio));
     if (!audio) {
-        mika_status_clear();
-        fputs("mika: not enough memory for microphone capture.\n", stderr);
+        mika_error("not enough memory for microphone capture.");
         return 1;
     }
     mika_atomic_init(&audio->stopping, 0);
     if (mika_pcm_init(&audio->pcm, MIKA_MAX_FRAMES)) {
-        mika_status_clear();
-        fputs("mika: not enough memory for the recording buffer.\n", stderr);
+        mika_error("not enough memory for the recording buffer.");
         goto failed;
     }
     ma_result result = ma_context_init(NULL, 0, NULL, &audio->context);
     if (result != MA_SUCCESS) {
-        mika_status_clear();
-        fprintf(stderr, "mika: no usable audio backend: %s.\n", ma_result_description(result));
+        mika_error("no usable audio backend: %s.", ma_result_description(result));
         goto failed;
     }
     audio->context_ready = 1;
@@ -61,17 +58,15 @@ int mika_audio_start(MikaAudio **out)
     config.pUserData = audio;
     result = ma_device_init(&audio->context, &config, &audio->device);
     if (result != MA_SUCCESS) {
-        mika_status_clear();
-        fprintf(stderr, "mika: cannot open the default microphone: %s.\n"
-                        "      Check the system input device and microphone permissions.\n",
-                ma_result_description(result));
+        mika_error("cannot open the default microphone: %s.\n"
+                   "      Check the system input device and microphone permissions.",
+                   ma_result_description(result));
         goto failed;
     }
     audio->device_ready = 1;
     result = ma_device_start(&audio->device);
     if (result != MA_SUCCESS) {
-        mika_status_clear();
-        fprintf(stderr, "mika: cannot start microphone capture: %s.\n", ma_result_description(result));
+        mika_error("cannot start microphone capture: %s.", ma_result_description(result));
         goto failed;
     }
     audio->started = 1;

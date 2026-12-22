@@ -15,8 +15,7 @@ static int open_decoder(const char *path, const ma_decoder_config *config, ma_de
 #ifdef _WIN32
     wchar_t *wide = mika_wide_path(path);
     if (!wide) {
-        mika_status_clear();
-        fputs("mika: the audio file path is not valid UTF-8.\n", stderr);
+        mika_error("the audio file path is not valid UTF-8.");
         return 1;
     }
     result = ma_decoder_init_file_w(wide, config, decoder);
@@ -26,15 +25,12 @@ static int open_decoder(const char *path, const ma_decoder_config *config, ma_de
 #endif
     if (result == MA_SUCCESS) { return 0; }
     if (result == MA_DOES_NOT_EXIST) {
-        mika_status_clear();
-        fputs("mika: the audio file does not exist.\n", stderr);
+        mika_error("the audio file does not exist.");
     } else if (result == MA_ACCESS_DENIED) {
-        mika_status_clear();
-        fputs("mika: permission denied reading the audio file.\n", stderr);
+        mika_error("permission denied reading the audio file.");
     } else {
-        mika_status_clear();
-        fprintf(stderr, "mika: cannot read the audio file as WAV, FLAC or MP3: %s.\n",
-                ma_result_description(result));
+        mika_error("cannot read the audio file as WAV, FLAC or MP3: %s.",
+                   ma_result_description(result));
     }
     return 1;
 }
@@ -51,14 +47,13 @@ int mika_audio_file_load(const char *path, float **samples, size_t *frames)
     float *buffer = malloc(capacity * sizeof(*buffer));
     if (!buffer) {
         ma_decoder_uninit(&decoder);
-        mika_status_clear();
-        fputs("mika: not enough memory to read the audio file.\n", stderr);
+        mika_error("not enough memory to read the audio file.");
         return 1;
     }
     size_t total = 0;
     ma_result result = MA_SUCCESS;
     while (total < capacity) {
-        if (mika_cancelled(NULL)) { result = MA_CANCELLED; break; }
+        if (mika_cancelled()) { result = MA_CANCELLED; break; }
         ma_uint64 want = capacity - total < MIKA_SAMPLE_RATE ? capacity - total : MIKA_SAMPLE_RATE;
         ma_uint64 read = 0;
         result = ma_decoder_read_pcm_frames(&decoder, buffer + total, want, &read);
@@ -69,15 +64,13 @@ int mika_audio_file_load(const char *path, float **samples, size_t *frames)
     if (result == MA_CANCELLED) { free(buffer); return 130; }
     if (result != MA_SUCCESS && result != MA_AT_END) {
         free(buffer);
-        mika_status_clear();
-        fprintf(stderr, "mika: cannot decode the audio file: %s.\n", ma_result_description(result));
+        mika_error("cannot decode the audio file: %s.", ma_result_description(result));
         return 1;
     }
     if (total == capacity) {
         free(buffer);
-        mika_status_clear();
-        fprintf(stderr, "mika: the audio file is longer than the %u-minute limit.\n",
-                MIKA_MAX_SECONDS / 60u);
+        mika_error("the audio file is longer than the %u-minute limit.",
+                   MIKA_MAX_SECONDS / 60u);
         return 1;
     }
     if (total > MIKA_MAX_FRAMES) { total = MIKA_MAX_FRAMES; }

@@ -31,13 +31,12 @@ static void engine_log(transcribe_log_level level, const char *message, void *us
 static bool engine_abort(void *userdata)
 {
     MikaEngine *engine = userdata;
-    return mika_cancelled(NULL) || (engine->cancelled && engine->cancelled(engine->userdata));
+    return mika_cancelled() || (engine->cancelled && engine->cancelled(engine->userdata));
 }
 
 static int engine_failure(transcribe_status status, const char *operation)
 {
-    mika_status_clear();
-    fprintf(stderr, "mika: cannot %s: %s.\n", operation, transcribe_status_string((int)status));
+    mika_error("cannot %s: %s.", operation, transcribe_status_string((int)status));
     return 1;
 }
 
@@ -47,8 +46,7 @@ int mika_engine_open(const char *model_path, MikaCancelled cancelled, void *user
     *out = NULL;
     MikaEngine *engine = calloc(1, sizeof(*engine));
     if (!engine) {
-        mika_status_clear();
-        fputs("mika: not enough memory to create an inference session.\n", stderr);
+        mika_error("not enough memory to create an inference session.");
         return 1;
     }
     engine->cancelled = cancelled;
@@ -63,8 +61,7 @@ int mika_engine_open(const char *model_path, MikaCancelled cancelled, void *user
     int verified = vad_path ? mika_model_verify(vad_path, MIKA_VAD_BYTES, MIKA_VAD_SHA256) : MIKA_MODEL_IO_ERROR;
     if (verified == 130 || engine_abort(engine)) { result = 130; goto failed; }
     if (verified != MIKA_MODEL_VALID) {
-        mika_status_clear();
-        fputs("mika: speech-detection data is missing or damaged. Reinstall Mika; no transcript produced.\n", stderr);
+        mika_error("speech-detection data is missing or damaged. Reinstall Mika; no transcript produced.");
         goto failed;
     }
     struct transcribe_model_load_params load;
@@ -98,8 +95,7 @@ int mika_engine_run(MikaEngine *engine, const float *pcm, size_t frames, const c
     engine->timings = (MikaEngineTimings){0};
     if (engine_abort(engine)) { return 130; }
     if (!pcm || frames < 1600 || frames > INT_MAX) {
-        mika_status_clear();
-        fputs("mika: recording must contain at least 0.1 seconds of audio.\n", stderr);
+        mika_error("recording must contain at least 0.1 seconds of audio.");
         return 1;
     }
     struct transcribe_vad_params gate;
@@ -117,8 +113,7 @@ int mika_engine_run(MikaEngine *engine, const float *pcm, size_t frames, const c
     status = transcribe_vad_get_result(engine->vad, &detected);
     if (status != TRANSCRIBE_OK) { return engine_failure(status, "read speech detection result"); }
     if (detected.n_segments < 0 || detected.n_probs <= 0 || detected.n_segments > detected.n_probs) {
-        mika_status_clear();
-        fputs("mika: invalid speech detection result; no transcript produced.\n", stderr);
+        mika_error("invalid speech detection result; no transcript produced.");
         return 1;
     }
     if (engine_abort(engine)) { return 130; }
@@ -135,9 +130,8 @@ int mika_engine_run(MikaEngine *engine, const float *pcm, size_t frames, const c
     if (status == TRANSCRIBE_ERR_OUTPUT_TRUNCATED) {
         /* One part of the recording hit the output limit; the text of every part
            is still available. Never lose a dictation, but never hide the gap. */
-        mika_status_clear();
-        fputs("mika: part of the recording could not be fully transcribed; "
-              "the transcript may be incomplete or repeat itself.\n", stderr);
+        mika_error("part of the recording could not be fully transcribed; "
+                   "the transcript may be incomplete or repeat itself.");
     } else if (status != TRANSCRIBE_OK) {
         return engine_failure(status, "transcribe recording");
     }

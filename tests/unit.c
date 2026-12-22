@@ -1,3 +1,4 @@
+#include "assets.h"
 #include "model.h"
 #include "pcm.h"
 #include "platform.h"
@@ -63,6 +64,13 @@ int main(int argc, char **argv)
     CHECK(argc == 2);
     CHECK(mika_platform_init() == 0);
     CHECK(pcm_tests() == 0);
+    /* Bundled files resolve beside this program: its own name finds itself. */
+    const char *self = argv[0];
+    for (const char *c = argv[0]; *c; ++c) { if (*c == '/' || *c == '\\') { self = c + 1; } }
+    char *program = mika_asset_path(self);
+    FILE *opened = program ? mika_fopen(program, "rb") : NULL;
+    CHECK(opened != NULL && fclose(opened) == 0);
+    free(program);
     const char *directory = argv[1];
     CHECK(mika_mkdirs(directory) == 0);
     CHECK(mika_mkdirs(directory) == 0);
@@ -132,6 +140,6 @@ int main(int argc, char **argv)
 #endif
     CHECK(mika_remove_file(path) == 0);
     free(path);
-    puts("PASS: checksums, bounds, private temp files, publication, locks, protocol policy, cancellation");
+    puts("PASS: bundled paths, checksums, bounds, private temp files, publication, locks, protocol policy, cancellation");
     return 0;
 }

@@ -23,6 +23,8 @@ endfunction()
 
 add_library(mika_platform STATIC "${MIKA_SOURCE_DIR}/src/platform.c")
 target_include_directories(mika_platform PUBLIC "${MIKA_SOURCE_DIR}/src" "${CMAKE_BINARY_DIR}/generated")
+find_package(Threads REQUIRED)
+target_link_libraries(mika_platform PUBLIC Threads::Threads)
 if(WIN32)
     target_link_libraries(mika_platform PUBLIC shell32 ole32 uuid)
 endif()

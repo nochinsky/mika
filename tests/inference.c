@@ -5,7 +5,6 @@
 #include "model.h"
 #include "raw_text.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
 #include "peak_rss.h"
@@ -36,23 +35,15 @@ int main(int argc, char **argv)
     double start = mika_now();
     int result = mika_engine_open(argv[1], NULL, NULL, &engine);
     double loaded = mika_now();
-    const char *text = NULL;
+    char *text = NULL;
     if (!result) {
-        result = mika_engine_run(engine, pcm, (size_t)frames, &text);
+        result = mika_engine_finish(engine, pcm, (size_t)frames, &text);
     }
     double inferred = mika_now();
     MikaEngineTimings timings = mika_engine_timings(engine);
     fprintf(stderr, "speech_gate_ms=%.3f asr_ms=%.3f speech_admitted=%d\n",
             timings.speech_gate_ms, timings.inference_ms, timings.speech_admitted);
-    char *raw = NULL;
-    if (!result && raw_mode && text) {
-        raw = malloc(strlen(text) + 1);
-        if (raw) {
-            strcpy(raw, text);
-            mika_raw_text(raw);
-            text = raw;
-        } else { result = 1; }
-    }
+    if (!result && raw_mode && text) { mika_raw_text(text); }
     if (!result && (!text || !text[strspn(text, " \t\r\n\v\f")])) { result = 3; }
     if (!result) {
         if (puts(text) == EOF || fflush(stdout) != 0) { result = 1; }
@@ -63,7 +54,6 @@ int main(int argc, char **argv)
     }
     mika_engine_close(engine);
     ma_free(pcm, NULL);
-    free(raw);
     fprintf(stderr, "pipeline_ms=%.3f peak_rss_kib=%" PRIu64 "\n",
             (mika_now() - pipeline_start) * 1000.0, peak_rss_kib());
     return result;

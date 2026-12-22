@@ -6,6 +6,7 @@
 
 typedef struct MikaTerminal MikaTerminal;
 typedef struct MikaFileLock MikaFileLock;
+typedef struct MikaThread MikaThread;
 
 enum { MIKA_KEY_TIMEOUT = -1, MIKA_KEY_ERROR = -2 };
 
@@ -14,6 +15,10 @@ void mika_console_utf8(void);
 int mika_platform_init(void);
 int mika_cancelled(void);
 double mika_now(void);
+void mika_sleep(unsigned milliseconds);
+/* NULL on failure. Join waits for run to return, then frees the thread. */
+MikaThread *mika_thread_start(void (*run)(void *), void *argument);
+void mika_thread_join(MikaThread *thread);
 int mika_stderr_is_terminal(void);
 /* Transient ASCII status on stderr only; silent when redirected. Clear before diagnostics. */
 void mika_status_show(const char *message);

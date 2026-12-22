@@ -264,6 +264,12 @@ class Controls(unittest.TestCase):
         process.send(b"\r")
         self.assertEqual(process.finish(), (1, b""))
 
+    def test_inference_error_while_recording_stops_without_enter(self):
+        # It can fail before the first "Listening", so do not wait for that.
+        process = TerminalProcess(binary=FIXTURE, env={"MIKA_FIXTURE_ADVANCE_ERROR": "1"})
+        self.addCleanup(process.close)
+        self.assertEqual(process.finish(), (1, b""))
+
     def test_speech_gate_rejection_is_no_speech(self):
         process = self.start(MIKA_FIXTURE_GATE_REJECT='1')
         process.send(b'\r')

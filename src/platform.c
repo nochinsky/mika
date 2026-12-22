@@ -13,6 +13,7 @@
 #include <direct.h>
 #include <fcntl.h>
 #include <io.h>
+#include <process.h>
 #include <share.h>
 
 static volatile LONG interrupted;
@@ -26,6 +27,7 @@ static void restore_codepage(void)
 
 struct MikaTerminal { HANDLE input; DWORD original_mode; };
 struct MikaFileLock { HANDLE file; };
+struct MikaThread { HANDLE handle; void (*run)(void *); void *argument; };
 
 static BOOL WINAPI console_interrupt(DWORD type)
 {
@@ -88,6 +90,33 @@ double mika_now(void)
     QueryPerformanceCounter(&now);
     QueryPerformanceFrequency(&frequency);
     return (double)now.QuadPart / (double)frequency.QuadPart;
+}
+
+void mika_sleep(unsigned milliseconds) { Sleep(milliseconds); }
+
+static unsigned __stdcall thread_main(void *data)
+{
+    MikaThread *thread = data;
+    thread->run(thread->argument);
+    return 0;
+}
+
+MikaThread *mika_thread_start(void (*run)(void *), void *argument)
+{
+    MikaThread *thread = malloc(sizeof(*thread));
+    if (!thread) { return NULL; }
+    thread->run = run;
+    thread->argument = argument;
+    thread->handle = (HANDLE)_beginthreadex(NULL, 0, thread_main, thread, 0, NULL);
+    if (!thread->handle) { free(thread); return NULL; }
+    return thread;
+}
+
+void mika_thread_join(MikaThread *thread)
+{
+    WaitForSingleObject(thread->handle, INFINITE);
+    CloseHandle(thread->handle);
+    free(thread);
 }
 
 int mika_stderr_is_terminal(void)
@@ -282,7 +311,9 @@ void mika_lock_release(MikaFileLock *lock)
 #else
 #include <fcntl.h>
 #include <poll.h>
+#include <pthread.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <sys/file.h>
 #include <sys/ioctl.h>
 #ifdef __APPLE__
@@ -292,9 +323,11 @@ void mika_lock_release(MikaFileLock *lock)
 #include <time.h>
 #include <unistd.h>
 
-static volatile sig_atomic_t interrupted;
+/* Set by a signal handler and read by both threads; lock-free on every target. */
+static atomic_int interrupted;
 struct MikaTerminal { int fd; struct termios original_mode; };
 struct MikaFileLock { int fd; };
+struct MikaThread { pthread_t handle; void (*run)(void *); void *argument; };
 
 static void interrupt_handler(int signal_number) { interrupted = signal_number; }
 void mika_console_utf8(void) {}
@@ -319,6 +352,43 @@ double mika_now(void)
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
     return (double)now.tv_sec + (double)now.tv_nsec / 1e9;
+}
+
+void mika_sleep(unsigned milliseconds)
+{
+    struct timespec pause = {(time_t)(milliseconds / 1000u), (long)(milliseconds % 1000u) * 1000000L};
+    nanosleep(&pause, NULL);
+}
+
+static void *thread_main(void *data)
+{
+    MikaThread *thread = data;
+    thread->run(thread->argument);
+    return NULL;
+}
+
+MikaThread *mika_thread_start(void (*run)(void *), void *argument)
+{
+    MikaThread *thread = malloc(sizeof(*thread));
+    if (!thread) { return NULL; }
+    thread->run = run;
+    thread->argument = argument;
+    /* Darwin gives secondary threads 512 KiB; inference expects a main-sized stack. */
+    pthread_attr_t attributes;
+    int failed = pthread_attr_init(&attributes);
+    if (!failed) {
+        failed = pthread_attr_setstacksize(&attributes, 8u * 1024u * 1024u) ||
+                 pthread_create(&thread->handle, &attributes, thread_main, thread);
+        pthread_attr_destroy(&attributes);
+    }
+    if (failed) { free(thread); return NULL; }
+    return thread;
+}
+
+void mika_thread_join(MikaThread *thread)
+{
+    pthread_join(thread->handle, NULL);
+    free(thread);
 }
 
 int mika_stderr_is_terminal(void) { return isatty(STDERR_FILENO); }
@@ -521,12 +591,14 @@ void mika_status_clear(void)
 
 void mika_error(const char *format, ...)
 {
-    mika_status_clear();
     va_list arguments;
     va_start(arguments, format);
+    status_lock();
+    status_erase();
     fputs("mika: ", stderr);
     vfprintf(stderr, format, arguments);
     fputc('\n', stderr);
+    status_unlock();
     va_end(arguments);
 }
 

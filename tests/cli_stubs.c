@@ -7,11 +7,6 @@
 #include "platform.h"
 #include <stdlib.h>
 #include <string.h>
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <time.h>
-#endif
 
 struct MikaAudio { MikaPcm pcm; };
 struct MikaEngine { MikaCancelled cancelled; void *userdata; char *text; };
@@ -77,7 +72,12 @@ int mika_engine_open(const char *path, MikaCancelled cancelled, void *userdata, 
     (*out)->userdata = userdata;
     return 0;
 }
-int mika_engine_run(MikaEngine *engine, const float *pcm, size_t frames, const char **text)
+int mika_engine_advance(MikaEngine *engine, const float *pcm, size_t frames)
+{
+    (void)engine; (void)pcm; (void)frames;
+    return getenv("MIKA_FIXTURE_ADVANCE_ERROR") ? 1 : 0;
+}
+int mika_engine_finish(MikaEngine *engine, const float *pcm, size_t frames, char **text)
 {
     (void)pcm; (void)frames;
     if (getenv("MIKA_FIXTURE_GATE_REJECT")) { *text = NULL; return 3; }
@@ -85,12 +85,7 @@ int mika_engine_run(MikaEngine *engine, const float *pcm, size_t frames, const c
         double deadline = mika_now() + 5.0;
         while (mika_now() < deadline) {
             if (engine->cancelled(engine->userdata)) { return 130; }
-#ifdef _WIN32
-            Sleep(10);
-#else
-            struct timespec pause = {0, 10000000};
-            nanosleep(&pause, NULL);
-#endif
+            mika_sleep(10);
         }
     }
     if (getenv("MIKA_FIXTURE_INFERENCE_ERROR")) { return 1; }

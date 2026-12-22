@@ -57,11 +57,11 @@ The runtime pipeline is orchestrated by `src/main.c`:
 2. `model.c` asks for download consent on the terminal and downloads the Cohere Transcribe 2 Nano GGUF over HTTPS. It publishes the file atomically and verifies its size and SHA-256 (via `verify.c`) on every launch. The model pin is in `src/model.h`; the uninstallers and `scripts/guided_validation.py` repeat the file name. The previous model is deleted after its replacement is published.
 3. `engine.c` initializes the pinned transcribe.cpp CPU backend and verifies the bundled Silero VAD (pin in `src/speech_asset.h`).
 4. `audio.c` (miniaudio) and `pcm.c` capture mono 16 kHz float PCM. With a file argument, `audio_file.c` decodes it to the same format instead (before step 2, so bad files fail fast).
-5. Silero gates the recording, then the speech model decodes greedily and writes punctuation and capitals itself. If a part hits the output limit, the incomplete text is printed with a warning on stderr.
+5. `engine.c` cuts the recording into pieces of up to 35 seconds by the model's own rule. A second thread transcribes finished pieces during recording (`mika_engine_advance`) and the rest after Enter (`mika_engine_finish`); the main thread keeps the terminal and microphone. Silero gates each piece, then the speech model decodes greedily and writes punctuation and capitals itself. The text must stay the same as for the complete recording. If a part hits the output limit, the incomplete text is printed with a warning on stderr.
 6. With `--raw`, `raw_text.c` lowercases ASCII and drops punctuation at word edges. The probe `tests/inference.c` applies the same function.
 
 Supporting modules:
-- `platform.c` wraps all Windows/POSIX differences: terminal, signals, files, locks and timing.
+- `platform.c` wraps all Windows/POSIX differences: terminal, signals, files, locks, threads and timing.
 - `assets.c` finds files shipped beside the executable.
 
 Report errors with `mika_error()`: it clears the status line and adds the `mika: ` prefix and newline.

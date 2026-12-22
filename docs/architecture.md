@@ -16,21 +16,25 @@ Mika captures one recording, prints one transcript, and exits. The
    keeping up to five minutes in memory. With a file argument, `audio_file.c`
    instead decodes WAV, FLAC, or MP3 to the same format before the model is
    loaded, and rejects files over five minutes. File mode needs no terminal,
-   but the model download still needs terminal consent. Silero checks the original recording.
-   Mika passes admitted audio to the speech model verbatim.
-   The verified model file is memory-mapped, not copied, and must not be rewritten
+   but the model download still needs terminal consent. The verified model file is memory-mapped, not copied, and must not be rewritten
    while Mika runs. Downloads publish a new file by atomic rename, so an open
    model is never changed in place.
-4. The speech model writes text one token at a time, greedily, with punctuation and
-   capitals included. The engine splits audio over 35 seconds at quiet points and
-   joins the pieces with spaces. A piece that reaches the model's output limit is
-   cut short: Mika prints the text it has and warns on stderr that the transcript
-   may be incomplete. Empty recognition and rejected non-speech return exit 3.
-   An admission error returns 1.
-5. With `--raw`, `raw_text.c` lowercases ASCII letters and drops punctuation at
+4. `engine.c` cuts audio over 35 seconds into pieces at quiet points, by the speech
+   model's own rule, and joins their text with spaces. A cut depends only on earlier
+   audio, so while you speak a second thread transcribes each piece as soon as it is
+   complete. After Enter only the last piece is left, and the text is the same as for
+   the complete recording. The main thread keeps the terminal and the microphone.
+5. Silero checks each piece for speech, and a piece without any is skipped: given
+   exact silence, such as from a muted microphone, the model invents text. Other
+   pieces reach the speech model verbatim. It writes text one token at a time,
+   greedily, with punctuation and capitals included. A piece that reaches the model's
+   output limit is cut short: Mika prints the text it has and warns on stderr that the
+   transcript may be incomplete. Empty recognition and rejected non-speech return
+   exit 3. An admission error returns 1.
+6. With `--raw`, `raw_text.c` lowercases ASCII letters and drops punctuation at
    word edges. Characters inside a word, such as `don't` or `3.14`, stay.
-6. Cleanup frees sessions before borrowed models and restores the terminal.
-   Synchronous work in a dependency can delay cancellation.
+7. Cleanup frees sessions before borrowed models and restores the terminal.
+   Cancelling waits for the inference step in progress, which can take about a second.
 
 The speech model is Cohere Transcribe 2 Nano Q4_K_M (Apache-2.0).
 See the [speech model pin](../src/model.h) and [Silero pin](../src/speech_asset.h).
@@ -42,7 +46,7 @@ and earlier used, after the new model is verified. The consent prompt says so.
 | Module | Responsibility |
 | --- | --- |
 | `main.c` | Orchestration, cancellation, cleanup, and transcript output |
-| `platform.c` | Native Windows/POSIX terminal, signals, files, locks, and timing |
+| `platform.c` | Native Windows/POSIX terminal, signals, files, locks, threads, and timing |
 | `verify.c` | Shared size and SHA-256 checks |
 | `model.c` | Consented HTTPS download and verified atomic model publication |
 | `assets.c` | Paths of files shipped beside the executable |

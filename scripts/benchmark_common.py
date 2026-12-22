@@ -46,6 +46,5 @@ def cache_files(binary, model, sample=None):
     files = [binary, Path(model).resolve()]
     if sample is not None:
         files.append(Path(sample).resolve())
-    for payload in ('speech', 'punctuation'):
-        files.extend(p for p in (binary.parent / payload).rglob('*') if p.is_file())
+    files.extend(p for p in (binary.parent / 'speech').rglob('*') if p.is_file())
     return files

@@ -5,12 +5,14 @@
 #include "verify.h"
 #include <stdint.h>
 
-#define MIKA_MODEL_FILE "granite-speech-5.0-470m-turboctc-Q4_K_M.gguf"
-#define MIKA_MODEL_REVISION "0cf5be9f4bcd479989e6a24d142094d34d552daa"
-#define MIKA_MODEL_SHA256 "3f30525381d72246b7f99e49b6cb66b249cf1b990c6c3d0e031a7765735f513e"
-#define MIKA_MODEL_BYTES UINT64_C(279114080)
-#define MIKA_MODEL_SIZE_TEXT "279 MB" /* MIKA_MODEL_BYTES in decimal megabytes. */
-#define MIKA_MODEL_URL "https://huggingface.co/handy-computer/granite-speech-5.0-470m-turboctc-gguf/resolve/" MIKA_MODEL_REVISION "/" MIKA_MODEL_FILE
+#define MIKA_MODEL_FILE "cohere-transcribe-2.0-nano-Q4_K_M.gguf"
+#define MIKA_MODEL_REVISION "e964315c3683c5c767418452ccce0819f455ac11"
+#define MIKA_MODEL_SHA256 "96685bb54510d43e6cd7c729d02931a232466721cc4de3cec5d5d4f3438bcf81"
+#define MIKA_MODEL_BYTES UINT64_C(334728224)
+#define MIKA_MODEL_SIZE_TEXT "335 MB" /* MIKA_MODEL_BYTES in decimal megabytes. */
+#define MIKA_MODEL_URL "https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/" MIKA_MODEL_REVISION "/" MIKA_MODEL_FILE
+/* Used up to Mika 0.4.0; deleted once its replacement is installed. */
+#define MIKA_PREVIOUS_MODEL_FILE "granite-speech-5.0-470m-turboctc-Q4_K_M.gguf"
 
 /* HTTPS only; does not replace destination until the entire payload is verified. */
 int mika_model_download(const char *url, const char *destination, uint64_t expected_bytes,

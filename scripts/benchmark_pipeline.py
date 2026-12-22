@@ -1,11 +1,11 @@
-"""Public-file ASR -> optional formatting probe, not microphone/end-user timing.
+"""Public-file pipeline probe, not microphone/end-user timing.
 
 Five fresh processes per mode by default. Normal filesystem caches unless file-local
 best-effort eviction is requested; neither mode guarantees cold caches. Includes WAV decoding,
-speech-model load/inference, optional complete formatting stage, and teardown.
-Includes the CLI's full Granite checksum verification; excludes microphone capture
-and console UI. Model-ready timing covers checksum plus speech-engine loading,
-not microphone opening or measured end-to-end time to the Listening status.
+model checksum verification, speech-model load/inference and teardown; excludes
+microphone capture and console UI. Model-ready timing covers checksum plus
+speech-engine loading, not microphone opening or measured end-to-end time to the
+Listening status.
 Reports whole-process peak RSS/Windows peak working set, not an additive RAM cost.
 Never records audio, downloads assets, or stores transcripts in the JSON report.
 """
@@ -17,8 +17,8 @@ import platform
 import re
 import statistics
 import subprocess
-from evaluate_punctuation import events
 from benchmark_common import cache_files, environment, evict_files
+from evaluate_spoken import words
 
 
 def main():
@@ -55,8 +55,7 @@ def main():
             if original is None:
                 original = text
             if mode == 'formatted':
-                assert fields['formatting'] == '0', result.stderr
-                events(original, text)
+                assert words(original) == words(text), '--raw changed words'
             else:
                 assert text == original, 'Raw inference changed between identical runs'
             runs.append({'pipeline_ms': float(fields['pipeline_ms']),

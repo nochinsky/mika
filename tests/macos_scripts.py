@@ -20,7 +20,8 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL = 'granite-speech-5.0-470m-turboctc-Q4_K_M.gguf'
+MODEL = 'cohere-transcribe-2.0-nano-Q4_K_M.gguf'
+PREVIOUS_MODEL = 'granite-speech-5.0-470m-turboctc-Q4_K_M.gguf'  # Used up to Mika 0.4.0.
 
 
 @unittest.skipUnless(os.name == 'posix' and os.geteuid() != 0, 'normal POSIX user required')
@@ -87,6 +88,7 @@ class MacScripts(unittest.TestCase):
         self.models.mkdir(parents=True, exist_ok=True)
         (self.models / MODEL).write_bytes(b'fake model')
         (self.models / (MODEL + '.part.test')).write_bytes(b'partial')
+        (self.models / PREVIOUS_MODEL).write_bytes(b'older model')
         (self.models / '.download.lock').touch()
 
     def test_install_remove_repeat_preserves_shell_content_and_mode(self):

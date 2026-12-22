@@ -10,9 +10,9 @@ recording of up to five minutes. Mac support is experimental.
 2. A reliable one-shot CLI: text on stdout, status/errors on stderr, documented exits.
 3. Offline operation after a consented first model download. No accounts, telemetry,
    audio uploads, saved recordings or background service in the installed runtime.
-4. One fixed CPU pipeline: Granite Speech 5.0 470M TurboCTC Q4_K_M, verified Silero
-   speech admission and English FullStop INT8 formatting. `--raw` skips only formatting.
-5. Preserve recognized words/order and obvious literals through formatting. Never
+4. One fixed CPU pipeline: verified Silero speech admission, then Cohere Transcribe 2
+   Nano Q4_K_M, which writes punctuation and capitals itself. `--raw` only removes them.
+5. Print the words the model recognized, in order. Never rewrite them,
    guess identifiers, repair spelling or imply guaranteed meaning/recognition accuracy.
 6. Enter finishes; Esc/Ctrl+C cancels without a transcript. Recording is bounded at
    five minutes. No-speech and operational failures do not publish transcripts.

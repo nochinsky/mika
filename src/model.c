@@ -173,12 +173,21 @@ done:
     return result;
 }
 
+/* The replaced model is useless to this version and nearly as large as the new one. */
+static int previous_model_exists(const char *path)
+{
+    FILE *file = path ? mika_fopen(path, "rb") : NULL;
+    if (file) { fclose(file); }
+    return file != NULL;
+}
+
 int mika_model_ensure(MikaTerminal *terminal, char **model_path)
 {
     *model_path = NULL;
     int result = 1;
     char *directory = mika_model_directory();
     char *path = directory ? mika_path_join(directory, MIKA_MODEL_FILE) : NULL;
+    char *previous = directory ? mika_path_join(directory, MIKA_PREVIOUS_MODEL_FILE) : NULL;
     MikaFileLock *lock = NULL;
     if (!path) {
         mika_status_clear();
@@ -199,10 +208,14 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
               "      interactive terminal to download it, then retry.\n", stderr);
         goto done;
     }
+    const int replaces_previous = previous_model_exists(previous);
     fprintf(stderr, "  Mika needs its English speech model (" MIKA_MODEL_SIZE_TEXT ").\n"
                     "  Location: %s\n"
-                    "  Installation/replacement happens only after verification.\n"
-                    "  Download now? [y/N] ", path);
+                    "  Installation/replacement happens only after verification.\n", path);
+    if (replaces_previous) {
+        fputs("  It replaces the model of an older Mika version, which is then deleted.\n", stderr);
+    }
+    fputs("  Download now? [y/N] ", stderr);
     fflush(stderr);
     for (;;) {
         if (mika_cancelled(NULL)) { result = 130; goto done; }
@@ -235,10 +248,16 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
     if (valid == MIKA_MODEL_VALID) { result = 0; goto done; }
     fputs("  Downloading and verifying model; Ctrl+C or Esc cancels.\n", stderr);
     result = mika_model_download(MIKA_MODEL_URL, path, MIKA_MODEL_BYTES, MIKA_MODEL_SHA256, terminal);
-    if (!result) { fputs("  Model ready.\n", stderr); }
+    if (!result) {
+        if (replaces_previous && mika_remove_file(previous) != 0) {
+            fprintf(stderr, "mika: cannot delete the older model: %s\n", previous);
+        }
+        fputs("  Model ready.\n", stderr);
+    }
 done:
     mika_lock_release(lock);
     free(directory);
+    free(previous);
     if (!result) { *model_path = path; } else { free(path); }
     return result;
 }

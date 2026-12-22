@@ -49,17 +49,16 @@ class BenchmarkTools(unittest.TestCase):
                 self.assertEqual(advise.call_args.args[1:], (0, 0, os.POSIX_FADV_DONTNEED))
             self.assertEqual(path.read_bytes(), b'public')
 
-    def test_eviction_covers_bundled_speech_and_formatting_assets(self):
+    def test_eviction_covers_bundled_speech_assets(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             binary, model, sample = root / 'mika', root / 'model.gguf', root / 'sample.wav'
             speech = root / 'speech' / 'silero-vad-v6.2-F32.gguf'
-            punctuation = root / 'punctuation' / 'model.int8.onnx'
-            for path in (binary, model, sample, speech, punctuation):
+            for path in (binary, model, sample, speech):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(b'offline fixture')
             files = benchmark_common.cache_files(binary, model, sample)
-            self.assertEqual(set(files), {binary, model, sample, speech, punctuation})
+            self.assertEqual(set(files), {binary, model, sample, speech})
 
     @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux microphone benchmark')
     def test_microphone_requires_explicit_opt_in(self):
@@ -183,7 +182,7 @@ class BenchmarkTools(unittest.TestCase):
             root = Path(temporary)
             probe = root / 'probe'
             probe.write_text(f'#!{sys.executable}\nimport sys\nprint("Hello world.")\n'
-                             'print("formatting=0 pipeline_ms=5 peak_rss_kib=12 model_ready_ms=2 '
+                             'print("pipeline_ms=5 peak_rss_kib=12 model_ready_ms=2 '
                              'verify_ms=1 inference=0.003 audio=10.00", file=sys.stderr)\n')
             probe.chmod(0o700)
             sample = root / 'sample.wav'

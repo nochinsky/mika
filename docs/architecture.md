@@ -6,7 +6,7 @@ Mika captures one recording, prints one transcript, and exits. The
 ## Runtime pipeline
 
 1. `main.c` validates arguments and opens the controlling terminal. `model.c`
-   asks for first-download consent on the terminal and verifies the Granite model
+   asks for first-download consent on the terminal and verifies the speech model
    by size and SHA-256 on every dictation launch. Help and version return before
    opening audio or initializing inference.
 2. `engine.c` initializes the pinned CPU backend and verifies the bundled Silero
@@ -17,21 +17,25 @@ Mika captures one recording, prints one transcript, and exits. The
    instead decodes WAV, FLAC, or MP3 to the same format before the model is
    loaded, and rejects files over five minutes. File mode needs no terminal,
    but the model download still needs terminal consent. Silero checks the original recording.
-   Mika passes admitted audio to Granite verbatim.
+   Mika passes admitted audio to the speech model verbatim.
    The verified model file is memory-mapped, not copied, and must not be rewritten
    while Mika runs. Downloads publish a new file by atomic rename, so an open
    model is never changed in place.
-4. Granite decodes with greedy CTC collapse. Empty recognition and rejected
-   non-speech return exit 3. An admission error returns 1. The pinned decoder
-   offers no vocabulary prompts, inverse text normalization, or beam search.
-5. Mika releases recognition and capture resources, then runs
-   [FullStop formatting](punctuation.md) unless `--raw` was set. Formatter
-   failures fall back to raw text with a warning.
+4. The speech model writes text one token at a time, greedily, with punctuation and
+   capitals included. The engine splits audio over 35 seconds at quiet points and
+   joins the pieces with spaces. A piece that reaches the model's output limit is
+   cut short: Mika prints the text it has and warns on stderr that the transcript
+   may be incomplete. Empty recognition and rejected non-speech return exit 3.
+   An admission error returns 1.
+5. With `--raw`, `raw_text.c` lowercases ASCII letters and drops punctuation at
+   word edges. Characters inside a word, such as `don't` or `3.14`, stay.
 6. Cleanup frees sessions before borrowed models and restores the terminal.
    Synchronous work in a dependency can delay cancellation.
 
-The speech model is Granite Speech 5.0 470M TurboCTC Q4_K_M (Apache-2.0).
-See the [Granite pin](../src/model.h) and [Silero pin](../src/speech_asset.h).
+The speech model is Cohere Transcribe 2 Nano Q4_K_M (Apache-2.0).
+See the [speech model pin](../src/model.h) and [Silero pin](../src/speech_asset.h).
+The first download by this version also deletes the Granite model that Mika 0.4.0
+and earlier used, after the new model is verified. The consent prompt says so.
 
 ## Module boundaries
 
@@ -44,12 +48,10 @@ See the [Granite pin](../src/model.h) and [Silero pin](../src/speech_asset.h).
 | `assets.cpp` | Executable-relative payload paths, with rooted and traversing suffixes rejected |
 | `audio_file.c` | WAV, FLAC, and MP3 decoding to 16 kHz mono through miniaudio |
 | `engine.c` | Speech admission and recognition through the pinned transcribe API |
-| `punctuation*`, `fullstop*` | Formatting guards and native CPU inference bridge |
+| `raw_text.c` | `--raw`: removes punctuation and capitals from the transcript |
 
-Libraries load from the executable's sibling payload. Bounded loader diagnostics
-escape controls and non-ASCII bytes. They can include filesystem paths, library
-names, and native errors. Dictated text and inference exception messages stay
-out of diagnostics.
+Libraries load from the executable's sibling payload. Dictated text and inference
+exception messages stay out of diagnostics.
 
 Loss of the controlling terminal aborts processing, including model downloads,
 and returns exit 1. A failed download discards temporary data and preserves any
@@ -68,9 +70,8 @@ See the [validation methods](validation.md) for test coverage and its limits.
 ## Build and distribution
 
 Build-only `scripts/asset_io.py` handles bounded HTTPS, verified caches, and
-payload rollback. Silero and FullStop workers are killed and reaped after
-120 and 900 seconds respectively. The formatter converts within its worker.
-The installed app uses the resulting payloads directly.
+payload rollback. The Silero worker is killed and reaped after 120 seconds.
+The installed app uses the resulting payload directly.
 
 Publication assumes one build-cache writer. Handled failures preserve the
 previous payload and failed rollbacks retain recovery files. Forced termination

@@ -1,4 +1,4 @@
-"""Real `mika FILE` end to end: decoding, resampling, model, admission and formatting.
+"""Real `mika FILE` end to end: decoding, resampling, model, admission and output modes.
 
 Public sample only, never a microphone. Runs without a controlling terminal,
 as a script or scheduled job would. The verified model is linked or copied
@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory(prefix='Mika file audio ü ') as directory:
     stereo_48k(SAMPLE, converted)
 
     for name, args in (('16k mono raw', ('--raw', str(SAMPLE))),
-                       ('16k mono formatted', (str(SAMPLE),)),
+                       ('16k mono default', (str(SAMPLE),)),
                        ('48k stereo raw', ('--raw', '--', str(converted)))):
         result = run(home, *args)
         assert result.returncode == 0, (name, result.returncode, result.stderr)

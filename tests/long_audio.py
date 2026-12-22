@@ -10,6 +10,9 @@ import sys
 import tempfile
 import wave
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from evaluate_spoken import words
+
 probe, model, sample = [str(Path(value).resolve()) for value in sys.argv[1:4]]
 assert len(sys.argv) == 4
 with wave.open(sample, 'rb') as reader:
@@ -30,8 +33,8 @@ with tempfile.TemporaryDirectory(prefix='mika public long-audio test ') as direc
                             encoding='utf-8', errors='replace', timeout=480)
     assert result.returncode == 0, result.stderr
     text = re.sub(r'\s+', ' ', result.stdout.lower()).strip()
-    # Introductory words vary with local-attention boundaries; these stable core
-    # phrases check all 25 slots, rather than accepting a truncated first minute.
+    # Introductory words vary with where the engine splits long audio; these stable
+    # core phrases check all 25 slots, rather than accepting a truncated first minute.
     for phrase in ['your country can do for you', 'what you can do for your country']:
         assert text.count(phrase) == 25, (phrase, text.count(phrase), text)
     assert text.endswith('what you can do for your country'), text[-200:]
@@ -40,8 +43,8 @@ with tempfile.TemporaryDirectory(prefix='mika public long-audio test ') as direc
     formatted = subprocess.run([probe, model, str(audio)], capture_output=True,
                                text=True, encoding='utf-8', errors='strict', timeout=480)
     assert formatted.returncode == 0, formatted.stderr
-    assert 'formatting=0 ' in formatted.stderr, formatted.stderr
-    assert re.sub(r'[,?.]', '', formatted.stdout).lower().split() == result.stdout.lower().split()
+    assert 'may be incomplete' not in formatted.stderr, formatted.stderr
+    assert words(formatted.stdout) == words(result.stdout)
     assert formatted.stdout.count('.') > 10, formatted.stdout
     print(formatted.stderr.strip())
-    print('PASS: same 300-second audio through ASR then formatting; every raw word retained in order')
+    print('PASS: same 300-second audio with punctuation; raw and default words match')

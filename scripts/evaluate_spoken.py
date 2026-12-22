@@ -2,7 +2,7 @@
 
 WER is measured against predeclared references. Critical-phrase mismatches are
 REVIEW FLAGS, not an automatic semantic-accuracy judgment. Both raw ASR and the
-formatted pipeline are checked. Audio never leaves the machine. Reports omit
+default output are checked. Audio never leaves the machine. Reports omit
 transcripts by default; --include-transcripts explicitly retains private text.
 No recording, corpus discovery, synthetic speech, or downloads occur here.
 """
@@ -14,7 +14,6 @@ from pathlib import Path
 import re
 import subprocess
 from benchmark_common import environment
-from evaluate_punctuation import events
 
 
 def words(text):
@@ -150,17 +149,12 @@ def main():
             for name in ('pipeline_ms', 'peak_rss_kib', 'model_ready_ms'):
                 if name in fields:
                     row[mode][name] = float(fields[name])
-            if mode == 'formatted':
-                row[mode]['formatting_fallback'] = fields.get('formatting') != '0'
             if args.include_transcripts:
                 row[mode]['hypothesis'] = hypothesis
         if len(outputs) == 2:
-            try:
-                events(outputs['raw'], outputs['formatted'])
-                row['formatting_preserved_words'] = True
-            except AssertionError:
-                row['formatting_preserved_words'] = False
-                failed += 1
+            # --raw may only remove punctuation and capitals, never change words.
+            row['raw_preserved_words'] = words(outputs['raw']) == words(outputs['formatted'])
+            failed += not row['raw_preserved_words']
         if args.include_transcripts:
             row['reference'] = case['reference']
         report['cases'].append(row)

@@ -21,7 +21,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--consent-save-audio', action='store_true')
     parser.add_argument('--probe', type=Path, default=ROOT / 'build-laptop/bin/mika-inference-test')
-    parser.add_argument('--model', type=Path, default=Path.home() / '.local/share/mika/models/granite-speech-5.0-470m-turboctc-Q4_K_M.gguf')
+    parser.add_argument('--model', type=Path, default=Path.home() / '.local/share/mika/models/cohere-transcribe-2.0-nano-Q4_K_M.gguf')
     parser.add_argument('--cases', nargs='+', help='Optional short pilot, e.g. negation numbers hesitation')
     args = parser.parse_args()
     if not args.consent_save_audio:

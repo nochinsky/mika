@@ -13,27 +13,22 @@ These contracts must not change:
 - File mode never opens the microphone and rejects (never truncates) files over 5 minutes. It runs without a terminal, but the model download always needs terminal consent.
 - No telemetry, uploads, saved recordings or background service. The only network access is the consented first-run model download.
 - Dictated text and inference exception messages never appear in diagnostics.
-- `--raw` skips only formatting. Speech admission (Silero) still runs and is still verified.
+- `--raw` only removes punctuation and capitals. Speech admission (Silero) still runs and is still verified.
 - The installed app must never require Python. Python is only for building and development.
 
 ## Build
 
-Python 3.12+ is required at configure time, because CMake runs `scripts/fetch_speech_assets.py` and the FullStop conversion. Set up a local tools venv once:
-
-```sh
-python3 -m venv build-tools
-build-tools/bin/python -m pip install -r scripts/requirements-punctuation.txt
-```
+Python 3.12+ is required at configure time, because CMake runs `scripts/fetch_speech_assets.py`. The standard library is enough; no venv is needed.
 
 Linux:
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$PWD/build-tools/bin/python"
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel 4
 ./build/bin/mika
 ```
 
-For the Mac (arm64, Homebrew OpenSSL/curl) and Windows (vcpkg, `x64-windows-static`, static CRT) configure lines, see `CONTRIBUTING.md`. The first configure fetches pinned native sources, ONNX Runtime, Silero and FullStop weights. Prepared data is cached in the build dir. The runtime payload directories `punctuation/` and `speech/` must sit beside the executable.
+For the Mac (arm64, Homebrew OpenSSL/curl) and Windows (vcpkg, `x64-windows-static`, static CRT) configure lines, see `CONTRIBUTING.md`. The first configure fetches pinned native sources and Silero. Prepared data is cached in the build dir. The runtime payload directory `speech/` must sit beside the executable.
 
 CMake options:
 - `MIKA_NATIVE_CPU=ON`: host-tuned build, not portable.
@@ -53,17 +48,17 @@ ctest --test-dir build-model-free --output-on-failure
 
 To run the full suite in a normal build, use `ctest --test-dir build --output-on-failure`. Windows multi-config builds need `-C Release`. To run a single test, use `ctest --test-dir build -R '^cli$' --output-on-failure`. Test names are defined by `add_test` in `CMakeLists.txt` and `tests/model-free/CMakeLists.txt`.
 
-Tests are a mix of C/C++ unit executables (`tests/*_unit.*`, `tests/unit.c`) and Python driver scripts (`tests/*.py`). Many of the Python scripts (`cli`, `download`, `punctuation`, `installers`) receive built binary paths as arguments, so run them through ctest rather than directly. Installer and uninstaller tests are Linux-only, and the `macos-scripts` and `windows-console` tests are platform-gated. The default suite never downloads models or records audio. Linux CI also gates recognition accuracy on 100 public FLEURS clips (`tests/accuracy_cases.json`, baseline `tests/accuracy_baseline.json`), on 52 clips with numbers (`tests/accuracy_number_cases.json`, baseline `tests/accuracy_numbers_baseline.json`) and on the 100 clips joined into 20 longer passages (`tests/accuracy_passage_cases.json`, baseline `tests/accuracy_passages_baseline.json`). An intended accuracy change must re-record the affected baseline with `scripts/check_accuracy.py --record` in the same commit. Benchmarks and microphone or private-recording checks are documented in `docs/validation.md`. Keep private recordings out of Git and CI.
+Tests are a mix of C/C++ unit executables (`tests/*_unit.*`, `tests/unit.c`) and Python driver scripts (`tests/*.py`). Many of the Python scripts (`cli`, `download`, `installers`) receive built binary paths as arguments, so run them through ctest rather than directly. Installer and uninstaller tests are Linux-only, and the `macos-scripts` and `windows-console` tests are platform-gated. The default suite never downloads models or records audio. Linux CI also gates recognition accuracy on 100 public FLEURS clips (`tests/accuracy_cases.json`, baseline `tests/accuracy_baseline.json`), on 52 clips with numbers (`tests/accuracy_number_cases.json`, baseline `tests/accuracy_numbers_baseline.json`) and on the 100 clips joined into 20 longer passages (`tests/accuracy_passage_cases.json`, baseline `tests/accuracy_passages_baseline.json`). An intended accuracy change must re-record the affected baseline with `scripts/check_accuracy.py --record` in the same commit. Benchmarks and microphone or private-recording checks are documented in `docs/validation.md`. Keep private recordings out of Git and CI.
 
 ## Architecture
 
 The runtime pipeline is orchestrated by `src/main.c`:
 1. `main.c` parses args and opens the controlling terminal. Help and version return before audio or inference is initialized.
-2. `model.c` asks for download consent on the terminal and downloads the Granite Speech GGUF over HTTPS. It publishes the file atomically and verifies its size and SHA-256 (via `verify.c`) on every launch. The model pin is in `src/model.h`.
+2. `model.c` asks for download consent on the terminal and downloads the Cohere Transcribe 2 Nano GGUF over HTTPS. It publishes the file atomically and verifies its size and SHA-256 (via `verify.c`) on every launch. The model pin is in `src/model.h`; the uninstallers and `scripts/guided_validation.py` repeat the file name. The previous model is deleted after its replacement is published.
 3. `engine.c` initializes the pinned transcribe.cpp CPU backend and verifies the bundled Silero VAD (pin in `src/speech_asset.h`).
 4. `audio.c` (miniaudio) and `pcm.c` capture mono 16 kHz float PCM. With a file argument, `audio_file.c` decodes it to the same format instead (before step 2, so bad files fail fast).
-5. Silero gates the recording, then Granite runs greedy CTC decoding.
-6. Capture and recognition resources are freed. Unless `--raw` is set, FullStop formatting runs next (`punctuation.c` guards plus `punctuation_backend.cpp`/`fullstop*.cpp` calling ONNX Runtime). If the formatter fails, Mika prints the raw text with a warning.
+5. Silero gates the recording, then the speech model decodes greedily and writes punctuation and capitals itself. If a part hits the output limit, the incomplete text is printed with a warning on stderr.
+6. With `--raw`, `raw_text.c` lowercases ASCII and drops punctuation at word edges. The probe `tests/inference.c` applies the same function.
 
 Supporting modules:
 - `platform.c` wraps all Windows/POSIX differences: terminal, signals, files, locks and timing.
@@ -72,12 +67,10 @@ Supporting modules:
 CMake layout:
 - `cmake/Core.cmake` holds the shared Mika-owned static libs and `mika_warnings()`: `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`, or `/W4` on MSVC. Apply `mika_warnings()` to new targets.
 - `cmake/Speech.cmake` handles Silero asset provisioning.
-- `cmake/Formatting.cmake` covers ONNX Runtime and the `mika-fullstop` shared lib.
 
 Test doubles:
 - `tests/cli_stubs.c` links with `src/main.c` to build `mika-cli-fixture` with fake inference.
 - `tests/fake-transcribe/` provides fake transcribe headers for the model-free build.
-- `tests/punctuation_fake.cpp` is a fake formatter library.
 
 Build-time scripts:
 - `scripts/asset_io.py` is the shared bounded-HTTPS, verified-cache and rollback helper used by the `fetch_*` scripts.

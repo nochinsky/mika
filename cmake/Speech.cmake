@@ -1,4 +1,4 @@
-# Required in raw and formatted modes. Build-time provisioning only: runtime
+# Required in every mode. Build-time provisioning only: runtime
 # uses transcribe's native CPU Silero implementation, never a Python backend.
 # Include after add_executable(mika).
 find_package(Python3 3.12 REQUIRED COMPONENTS Interpreter)

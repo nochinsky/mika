@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 import shutil
-from evaluate_punctuation import events
+from evaluate_spoken import words
 
 
 def run(command, **kwargs):
@@ -18,10 +18,10 @@ def run(command, **kwargs):
 
 def inference(probe, model, sample):
     raw = run([probe, model, sample, '--raw']).stdout
-    formatted = run([probe, model, sample])
+    formatted = run([probe, model, sample]).stdout
     assert 'ask not what your country can do for you' in raw, raw
-    assert 'formatting=0 ' in formatted.stderr, formatted.stderr
-    events(raw, formatted.stdout)
+    assert words(raw) == words(formatted), (raw, formatted)
+    assert 'Americans' in formatted and '.' in formatted, formatted
 
 
 def main():
@@ -38,19 +38,16 @@ def main():
                  'GGML_OPENCL', 'GGML_WEBGPU', 'GGML_RPC', 'GGML_CPU_ALL_VARIANTS',
                  'TRANSCRIBE_GGML_BACKEND_DL', 'TRANSCRIBE_BUILD_SHARED'):
         assert cache.get(flag + ':BOOL') == 'OFF', (flag, cache.get(flag + ':BOOL'))
-    binaries = [args.stage / 'bin/mika', *sorted((args.stage / 'bin/punctuation').glob('*.dylib'))]
-    assert len(binaries) == 3, binaries
-    for binary in binaries:
-        assert run(['lipo', '-archs', binary]).stdout.strip() == 'arm64'
-        run(['codesign', '--verify', '--strict', binary])
-        for line in run(['otool', '-L', binary]).stdout.splitlines()[1:]:
-            dependency = line.strip().split(' (', 1)[0]
-            assert dependency.startswith(('/usr/lib/', '/System/Library/', '@rpath/', '@loader_path/')), dependency
-        # A default ORT session uses CPU; the upstream runtime can contain unused
-        # Core ML support. Do not confuse an available provider with selection.
-        if binary.name == 'mika':
-            dependencies = run(['otool', '-L', binary]).stdout
-            assert '/Metal.framework/' not in dependencies and '/CoreML.framework/' not in dependencies
+    # One static executable: no bundled dynamic libraries to sign or approve.
+    binary = args.stage / 'bin/mika'
+    assert not list((args.stage / 'bin').rglob('*.dylib'))
+    assert run(['lipo', '-archs', binary]).stdout.strip() == 'arm64'
+    run(['codesign', '--verify', '--strict', binary])
+    dependencies = run(['otool', '-L', binary]).stdout
+    for line in dependencies.splitlines()[1:]:
+        dependency = line.strip().split(' (', 1)[0]
+        assert dependency.startswith(('/usr/lib/', '/System/Library/')), dependency
+    assert '/Metal.framework/' not in dependencies and '/CoreML.framework/' not in dependencies
     inference(args.stage / 'bin/mika-inference-test', args.model.resolve(), args.sample.resolve())
     source = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix='Mika relocated Mac ü ') as directory:
@@ -66,7 +63,7 @@ def main():
         run(['/bin/bash', source / 'install-macos.sh'], env=env)
         model_dir = app.parent / 'models'
         model_dir.mkdir()
-        (model_dir / 'granite-speech-5.0-470m-turboctc-Q4_K_M.gguf').write_bytes(b'removal fixture, not inference input')
+        (model_dir / 'cohere-transcribe-2.0-nano-Q4_K_M.gguf').write_bytes(b'removal fixture, not inference input')
         run(['/bin/bash', source / 'uninstall-macos.sh'], env=env)
         assert not app.parent.exists()
         assert not (home / '.local/bin/mika').is_symlink()

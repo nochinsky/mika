@@ -31,12 +31,15 @@ function New-Fixture([string]$Directory) {
     [IO.File]::WriteAllText((Join-Path $bin 'mika.exe'), 'fake executable, never run')
     [IO.File]::WriteAllText((Join-Path $parent '.installer.lock'), '')
     [IO.File]::WriteAllText((Join-Path $models '.download.lock'), '')
-    $model = Join-Path $models 'granite-speech-5.0-470m-turboctc-Q4_K_M.gguf'
+    $model = Join-Path $models 'cohere-transcribe-2.0-nano-Q4_K_M.gguf'
     [IO.File]::WriteAllText($model, 'fake model')
     [IO.File]::WriteAllText(($model + '.part.abc'), 'partial')
+    # Used up to Mika 0.4.0; the uninstaller removes it too.
+    $previousModel = Join-Path $models 'granite-speech-5.0-470m-turboctc-Q4_K_M.gguf'
+    [IO.File]::WriteAllText($previousModel, 'older model')
     $script:testUserPath = 'before;' + $bin + ';after;' + $bin + '-other;'
     $env:Path = $script:testUserPath
-    return [pscustomobject]@{ Parent = $parent; Root = $root; Models = $models; Model = $model; Bin = $bin; Directory = $Directory }
+    return [pscustomobject]@{ Parent = $parent; Root = $root; Models = $models; Model = $model; PreviousModel = $previousModel; Bin = $bin; Directory = $Directory }
 }
 $script:passed = 0
 function Run-Test([string]$Name, [scriptblock]$Action) {
@@ -66,6 +69,7 @@ Run-Test 'keep speech model' { param($f)
     Assert-True (-not (Test-Path -LiteralPath $f.Root)) 'Application was not removed.'
     Assert-True ([IO.File]::ReadAllText($f.Model) -eq 'fake model') 'Model was not preserved.'
     Assert-True (Test-Path -LiteralPath ($f.Model + '.part.abc')) 'Kept partial model was removed.'
+    Assert-True (Test-Path -LiteralPath $f.PreviousModel) 'Kept older model was removed.'
     Invoke-MikaUninstall $f.Parent $false $true
     Assert-True (-not (Test-Path -LiteralPath $f.Parent)) 'Later full removal failed.'
 }
@@ -78,6 +82,7 @@ Run-Test 'unrelated data and recovery directories survive' { param($f)
     Assert-True ([IO.File]::ReadAllText($notes) -eq 'private notes') 'Unrelated cache file was deleted.'
     Assert-True (Test-Path -LiteralPath $recovery) 'Recovery directory was removed.'
     Assert-True (-not (Test-Path -LiteralPath $f.Model)) 'Owned model was retained.'
+    Assert-True (-not (Test-Path -LiteralPath $f.PreviousModel)) 'Older owned model was retained.'
 }
 Run-Test 'missing/invalid ownership markers refuse deletion' { param($f)
     $hash = Join-Path $f.Root 'ARCHIVE_SHA256'

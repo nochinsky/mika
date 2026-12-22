@@ -24,11 +24,12 @@ irm https://raw.githubusercontent.com/nochinsky/mika/main/install.ps1 | iex
 curl -fsSL https://raw.githubusercontent.com/nochinsky/mika/main/install-macos.sh | bash
 ```
 
-If macOS blocks the app or formatter, check the warning. [First-run approval](macos.md#first-run-security-approval)
+If macOS blocks the app, check the warning. [First-run approval](macos.md#first-run-security-approval)
 
 To update, close Mika and run the same command again. The installer verifies the
 archive checksum, repairs the command or PATH, and keeps the downloaded speech
-model. It restores the previous app if replacement fails and retains recovery
+model. If a new version uses a different model, the next `mika` run in a terminal
+asks before downloading it. Do this before relying on scripts or scheduled jobs. It restores the previous app if replacement fails and retains recovery
 files if restoration fails. Check your version with `mika --version`.
 
 | Variable | Use |
@@ -78,13 +79,14 @@ sound settings and check the permissions for your platform:
 If Mika reports no audio arriving, it received no samples for five seconds.
 Check the default input and permissions first.
 
-## Recognition and formatting
+## Recognition
 
 Mika checks the whole recording for speech, then transcribes it. Missing or
-damaged speech-detection data requires a reinstall. `--raw` skips punctuation and
-capitalization only. If formatting fails, Mika prints the raw transcript and
-warns on stderr. Review names, numbers, and negations before relying on the text.
-[Formatting details](punctuation.md)
+damaged speech-detection data requires a reinstall. The speech model writes
+punctuation and capitals itself. `--raw` removes them and prints plain lowercase
+words. If Mika warns that part of the recording could not be fully transcribed,
+compare the text with what you said. Review names, numbers, and negations before
+relying on any transcript.
 
 ## Where things are installed
 
@@ -127,9 +129,8 @@ markers. If removal is interrupted, address the reported error and run it again.
 
 ## Models and privacy
 
-Mika verifies the downloaded Granite Speech model before saving it and checks the
-speech model and bundled Silero data on each dictation launch. Formatting assets
-are checked when loaded. `mika --help` shows the local model path. For an HTTPS
+Mika verifies the downloaded speech model before saving it and checks the
+speech model and bundled Silero data on each dictation launch. `mika --help` shows the local model path. For an HTTPS
 proxy with its own CA, point `CURL_CA_BUNDLE` at the PEM bundle. After an interrupted
 download, delete leftover `.part.*` files only once no download is running.
 [Model pins and runtime details](architecture.md)

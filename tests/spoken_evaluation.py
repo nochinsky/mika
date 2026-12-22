@@ -65,7 +65,7 @@ class SpokenEvaluation(unittest.TestCase):
             root = Path(temporary)
             probe = root / 'probe'
             probe.write_text(f'#!{sys.executable}\nimport sys\nprint("Private test phrase.")\n'
-                             'print("formatting=0 pipeline_ms=1 peak_rss_kib=2 model_ready_ms=1", file=sys.stderr)\n')
+                             'print("pipeline_ms=1 peak_rss_kib=2 model_ready_ms=1", file=sys.stderr)\n')
             probe.chmod(0o700)
             (root / 'sample.wav').write_bytes(b'fake audio consumed only by the fake probe')
             manifest = root / 'manifest.json'

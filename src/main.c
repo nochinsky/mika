@@ -4,7 +4,7 @@
 #include "model.h"
 #include "pcm.h"
 #include "platform.h"
-#include "punctuation.h"
+#include "raw_text.h"
 #include "mika_version.h"
 
 #include <stdio.h>
@@ -31,8 +31,8 @@ static void help(void)
           "Only the transcript goes to stdout; status messages go to stderr.\n"
           "Example: mika > notes.txt\n\n"
           "Model: " MIKA_MODEL_FILE "\n", stdout);
-    fputs("\nOffline punctuation/casing is on by default. --raw skips formatting.\n"
-          "Formatting may be wrong; failures keep the original transcript.\n"
+    fputs("\nTranscripts have punctuation and capitals, which may be wrong.\n"
+          "--raw prints plain lowercase words without them.\n"
           "Exit codes: 0 transcript, 1 failure, 2 arguments, 3 no speech, 130 cancelled.\n", stdout);
     char *directory = mika_model_directory();
     if (directory) { printf("Model directory: %s\n", directory); free(directory); }
@@ -127,7 +127,7 @@ int main(int argc, char **argv)
     size_t frames = 0;
     char *model_path = NULL;
     const char *text = NULL;
-    char *raw_copy = NULL, *formatted = NULL;
+    char *raw_copy = NULL;
     int result = 1;
     int limit_reached = 0;
     if (terminal) { mika_terminal_discard_input(terminal); }
@@ -172,44 +172,18 @@ int main(int argc, char **argv)
     }
     result = mika_engine_run(engine, samples, frames, &text);
     if (cancel_requested(&cancel)) { result = cancel.result; }
-    if (!result && !raw && text && text[strspn(text, " \t\r\n\v\f")]) {
-        int formatting = 1;
-        MikaPunctuationFailure failure = MIKA_PUNCTUATION_INPUT;
-        MikaPunctuationDiagnostic diagnostic = {{0}};
-        if (mika_punctuation_input_valid(text)) {
-            size_t bytes = strlen(text) + 1;
-            raw_copy = malloc(bytes);
-            failure = MIKA_PUNCTUATION_MEMORY;
-            if (raw_copy) {
-                memcpy(raw_copy, text, bytes);
-                text = raw_copy;
-                /* Do not hold speech weights/recording memory while loading ORT. */
-                mika_engine_close(engine);
-                engine = NULL;
-                mika_audio_close(audio);
-                audio = NULL;
-                free(file_samples);
-                file_samples = NULL;
-                samples = NULL;
-                mika_status_show("Formatting...");
-                formatting = mika_punctuation_run(NULL, text, cancel_requested, &cancel, &formatted, &failure, &diagnostic);
-            }
-        }
-        if (!formatting) { text = formatted; }
-        else if (formatting == 130) { result = 130; }
-        else {
+    if (!result && raw && text) {
+        size_t bytes = strlen(text) + 1;
+        raw_copy = malloc(bytes);
+        if (!raw_copy) {
             mika_status_clear();
-            fprintf(stderr, "mika: %s; keeping the raw transcript.\n",
-                    mika_punctuation_failure_message(failure));
-            if (failure == MIKA_PUNCTUATION_RUNTIME && diagnostic.message[0]) {
-                fprintf(stderr, "mika: %s\n", diagnostic.message);
-#ifdef __APPLE__
-                fputs("mika: for an unidentified-developer block, see Mac first-run approval: "
-                      "https://github.com/nochinsky/mika/blob/main/docs/macos.md#first-run-security-approval\n", stderr);
-#endif
-            }
+            fputs("mika: not enough memory to prepare the transcript.\n", stderr);
+            result = 1;
+            goto done;
         }
-        if (cancel_requested(&cancel)) { result = cancel.result; }
+        memcpy(raw_copy, text, bytes);
+        mika_raw_text(raw_copy);
+        text = raw_copy;
     }
 done:
     mika_audio_close(audio);
@@ -231,7 +205,6 @@ done:
         }
     }
     mika_engine_close(engine);
-    free(formatted);
     free(raw_copy);
     return result;
 }

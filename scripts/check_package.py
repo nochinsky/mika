@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
-from evaluate_punctuation import events
+from evaluate_spoken import words
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--stage', type=Path, required=True)
@@ -37,11 +37,9 @@ def inference(directory):
     probe = directory / ('mika-inference-test' + exe)
     raw = run([probe, args.model, args.sample, '--raw'])
     assert 'ask not what your country can do for you' in raw, raw
-    result = subprocess.run([str(x) for x in [probe, args.model, args.sample]],
-                            capture_output=True, encoding='utf-8', timeout=120)
-    assert result.returncode == 0 and 'formatting=0 ' in result.stderr, result.stderr
-    events(raw, result.stdout)
-    assert 'Americans' in result.stdout, result.stdout
+    formatted = run([probe, args.model, args.sample])
+    assert words(raw) == words(formatted), (raw, formatted)
+    assert 'Americans' in formatted and '.' in formatted, formatted
 
 inference(args.stage / 'bin')
 

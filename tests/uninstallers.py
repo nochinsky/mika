@@ -15,7 +15,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'uninstall.sh'
-MODEL = 'granite-speech-5.0-470m-turboctc-Q4_K_M.gguf'
+MODEL = 'cohere-transcribe-2.0-nano-Q4_K_M.gguf'
+PREVIOUS_MODEL = 'granite-speech-5.0-470m-turboctc-Q4_K_M.gguf'  # Used up to Mika 0.4.0.
 
 
 @unittest.skipUnless(sys.platform.startswith('linux') and os.geteuid() != 0, 'normal Linux user required')
@@ -55,6 +56,7 @@ class Uninstallers(unittest.TestCase):
         self.models.mkdir(parents=True, exist_ok=True)
         (self.models / MODEL).write_bytes(b'fake model')
         (self.models / (MODEL + '.part.abc')).write_bytes(b'partial')
+        (self.models / PREVIOUS_MODEL).write_bytes(b'older model')
         (self.models / '.download.lock').touch()
 
     def remove(self, *args, success=True, env=None):
@@ -89,6 +91,7 @@ class Uninstallers(unittest.TestCase):
             self.remove(*options, env=env)
             self.assertFalse(self.app.exists())
             self.assertEqual((self.models / MODEL).read_bytes(), b'fake model')
+            self.assertEqual((self.models / PREVIOUS_MODEL).read_bytes(), b'older model')
         self.remove()
         self.assertFalse(self.parent.exists())
 
@@ -104,6 +107,7 @@ class Uninstallers(unittest.TestCase):
         self.assertEqual((self.models / 'notes.txt').read_text(), 'private notes')
         self.assertEqual((self.parent / 'other.txt').read_text(), 'unrelated')
         self.assertFalse((self.models / MODEL).exists())
+        self.assertFalse((self.models / PREVIOUS_MODEL).exists())
         self.assertIn(b'unrelated', result.stderr)
 
     def test_modified_profile_block_and_fish_config_are_preserved(self):

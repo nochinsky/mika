@@ -6,7 +6,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-typedef enum { TRANSCRIBE_OK, TRANSCRIBE_ERR_INVALID_ARG, TRANSCRIBE_ERR_ABORTED } transcribe_status;
+typedef enum { TRANSCRIBE_OK, TRANSCRIBE_ERR_INVALID_ARG, TRANSCRIBE_ERR_ABORTED,
+               TRANSCRIBE_ERR_OUTPUT_TRUNCATED } transcribe_status;
 typedef enum { TRANSCRIBE_LOG_LEVEL_ERROR } transcribe_log_level;
 enum { TRANSCRIBE_BACKEND_CPU = 1 };
 typedef bool (*transcribe_abort_callback)(void *);

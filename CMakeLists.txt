@@ -11,6 +11,12 @@ if(APPLE)
     endif()
     configure_file(src/macos-info.plist.in generated/macos-info.plist @ONLY)
 endif()
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR
+   NOT ((APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$") OR
+        ((WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Linux") AND
+         CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")))
+    message(FATAL_ERROR "Mika supports Linux/Windows x86-64 and experimental macOS arm64")
+endif()
 
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -110,7 +116,7 @@ target_link_libraries(mika_engine PUBLIC transcribe mika_platform mika_verify mi
 mika_warnings(mika_engine)
 
 add_executable(mika src/main.c)
-target_link_libraries(mika PRIVATE mika_engine mika_model mika_audio)
+target_link_libraries(mika PRIVATE mika_engine mika_model mika_audio mika_raw_text)
 mika_warnings(mika)
 if(APPLE)
     target_link_options(mika PRIVATE
@@ -118,7 +124,6 @@ if(APPLE)
 endif()
 
 include(cmake/Speech.cmake)
-include(cmake/Formatting.cmake)
 
 install(TARGETS mika RUNTIME DESTINATION bin)
 install(FILES README.md CONTRIBUTING.md THIRD_PARTY_NOTICES.md LICENSE DESTINATION share/doc/mika)
@@ -128,7 +133,7 @@ install(DIRECTORY licenses/ DESTINATION share/licenses/mika)
 if(BUILD_TESTING)
     include(cmake/UnitTests.cmake)
     add_executable(mika-inference-test tests/inference.c)
-    target_link_libraries(mika-inference-test PRIVATE mika_engine mika_miniaudio mika_platform)
+    target_link_libraries(mika-inference-test PRIVATE mika_engine mika_miniaudio mika_platform mika_raw_text)
     if(WIN32)
         target_link_libraries(mika-inference-test PRIVATE psapi)
     endif()
@@ -137,40 +142,11 @@ if(BUILD_TESTING)
     install(TARGETS mika-inference-test RUNTIME DESTINATION bin
         COMPONENT Validation EXCLUDE_FROM_ALL)
 
-    add_executable(mika-fullstop-unit tests/fullstop_unit.cpp)
-    target_link_libraries(mika-fullstop-unit PRIVATE mika_fullstop_render)
-    mika_warnings(mika-fullstop-unit)
-    add_test(NAME fullstop-unit COMMAND mika-fullstop-unit)
-    set_tests_properties(fullstop-unit PROPERTIES TIMEOUT 30)
-
-    add_executable(mika-punctuation-unit tests/punctuation_unit.c)
-    target_link_libraries(mika-punctuation-unit PRIVATE mika_punctuation_guard)
-    mika_warnings(mika-punctuation-unit)
-    add_test(NAME punctuation-unit COMMAND mika-punctuation-unit)
-    set_tests_properties(punctuation-unit PROPERTIES TIMEOUT 30)
-
-    target_link_libraries(mika-inference-test PRIVATE mika_punctuation)
-    add_dependencies(mika-inference-test mika-punctuation-assets mika-speech-assets)
-    add_executable(mika-punctuation-test tests/punctuation_probe.c)
-    target_link_libraries(mika-punctuation-test PRIVATE mika_punctuation)
-    if(WIN32)
-        target_link_libraries(mika-punctuation-test PRIVATE psapi)
-    endif()
-    mika_warnings(mika-punctuation-test)
-    add_dependencies(mika-punctuation-test mika-punctuation-assets)
+    add_dependencies(mika-inference-test mika-speech-assets)
     add_executable(mika-cli-fixture src/main.c tests/cli_stubs.c)
     target_compile_definitions(mika-cli-fixture PRIVATE mika_model_ensure=mika_fixture_model_ensure)
-    target_link_libraries(mika-cli-fixture PRIVATE mika_punctuation mika_pcm)
+    target_link_libraries(mika-cli-fixture PRIVATE mika_pcm mika_platform mika_raw_text)
     mika_warnings(mika-cli-fixture)
-    add_dependencies(mika-cli-fixture mika-punctuation-assets)
-    add_library(mika-punctuation-fake SHARED tests/punctuation_fake.cpp)
-    target_link_libraries(mika-punctuation-fake PRIVATE Threads::Threads)
-    target_include_directories(mika-punctuation-fake PRIVATE src)
-    target_compile_definitions(mika-punctuation-fake PRIVATE MIKA_FULLSTOP_BUILD=1)
-    mika_warnings(mika-punctuation-fake)
-    if(MSVC)
-        target_compile_options(mika-punctuation-fake PRIVATE /EHsc-)
-    endif()
 
     add_executable(mika-unit tests/unit.c)
     target_link_libraries(mika-unit PRIVATE mika_model mika_pcm)
@@ -200,19 +176,9 @@ if(BUILD_TESTING)
             add_test(NAME ${test} COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/${test}.py")
             set_tests_properties(${test} PROPERTIES TIMEOUT 30)
         endforeach()
-        add_test(NAME punctuation-evaluation COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tests/punctuation_evaluation.py")
-        set_tests_properties(punctuation-evaluation PROPERTIES TIMEOUT 30)
-        add_test(NAME punctuation-fetch COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/tests/punctuation_fetch.py")
-        set_tests_properties(punctuation-fetch PROPERTIES TIMEOUT 30)
         add_test(NAME metadata COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/metadata.py")
         add_test(NAME package COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/package.py")
-        add_test(NAME punctuation COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/punctuation.py"
-            "$<TARGET_FILE:mika-punctuation-test>" "$<TARGET_FILE_DIR:mika>/punctuation"
-            "$<TARGET_FILE:mika-punctuation-fake>" "$<TARGET_FILE:mika-cli-fixture>")
         set_tests_properties(metadata package PROPERTIES TIMEOUT 30)
-        set_tests_properties(punctuation PROPERTIES TIMEOUT 120)
         add_test(NAME cli COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli.py"
             "$<TARGET_FILE:mika>" "$<TARGET_FILE:mika-cli-fixture>")
         add_test(NAME download COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/download.py"
@@ -220,7 +186,7 @@ if(BUILD_TESTING)
         set_tests_properties(cli download PROPERTIES TIMEOUT 90)
         if(WIN32)
             add_test(NAME windows-console COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/windows_console.py"
-                "$<TARGET_FILE:mika-cli-fixture>" --raw)
+                "$<TARGET_FILE:mika-cli-fixture>")
             set_tests_properties(windows-console PROPERTIES TIMEOUT 60)
         endif()
         if(APPLE)
@@ -239,18 +205,18 @@ if(BUILD_TESTING)
     endif()
 
     # Opt-in integration test: the default suite never downloads models or records audio.
-    set(MIKA_TEST_MODEL "" CACHE FILEPATH "Verified Granite GGUF for the real-model test")
+    set(MIKA_TEST_MODEL "" CACHE FILEPATH "Verified speech model GGUF for the real-model test")
     if(MIKA_TEST_MODEL)
         add_test(NAME real-model COMMAND mika-inference-test "${MIKA_TEST_MODEL}"
             "${transcribe_SOURCE_DIR}/samples/jfk.wav" --raw)
         set_tests_properties(real-model PROPERTIES TIMEOUT 120
             PASS_REGULAR_EXPRESSION "ask not what your country can do for you")
         if(Python3_Interpreter_FOUND)
-            add_test(NAME real-model-punctuation COMMAND "${Python3_EXECUTABLE}"
-                "${CMAKE_CURRENT_SOURCE_DIR}/tests/punctuation_audio.py"
+            add_test(NAME real-model-raw COMMAND "${Python3_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/raw_audio.py"
                 "$<TARGET_FILE:mika-inference-test>" "${MIKA_TEST_MODEL}"
                 "${transcribe_SOURCE_DIR}/samples/jfk.wav")
-            set_tests_properties(real-model-punctuation PROPERTIES TIMEOUT 120)
+            set_tests_properties(real-model-raw PROPERTIES TIMEOUT 120)
             add_test(NAME speech-admission COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/speech_audio.py"
                 "$<TARGET_FILE:mika-inference-test>" "${MIKA_TEST_MODEL}"
                 "${transcribe_SOURCE_DIR}/samples/jfk.wav")

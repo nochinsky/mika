@@ -43,7 +43,7 @@ static int pcm_tests(void)
     CHECK(mika_pcm_init(&pcm, 0) == 1);
     CHECK(mika_pcm_init(&pcm, MIKA_MAX_FRAMES + 1) == 1);
     /* Exercise the real five-minute capacity without waiting five minutes. */
-    CHECK(MIKA_MAX_SECONDS == 300u && MIKA_MAX_FRAMES == 4800000u);
+    _Static_assert(MIKA_MAX_FRAMES == 300u * 16000u, "five minutes at 16 kHz");
     CHECK(mika_pcm_init(&pcm, MIKA_MAX_FRAMES) == 0);
     float block[1024];
     for (unsigned i = 0; i < 1024; ++i) { block[i] = 0.25f; }

@@ -1,38 +1,33 @@
-## Mika v0.4.0 — transcribe audio files
+## Mika v0.5.0 — a more accurate speech model
 
-Mika can now transcribe a recording as well as live dictation:
+Mika now uses Cohere Transcribe 2 Nano. It writes punctuation and capitals
+itself, so the separate formatter is gone.
 
-```sh
-mika talk.wav > talk.txt
-```
+| Word errors on public test clips | v0.4.0 | v0.5.0 |
+| --- | ---: | ---: |
+| Read sentences | 6.5% | 4.0% |
+| Sentences with numbers | 8.3% | 5.9% |
+| Passages of about a minute | 7.6% | 4.6% |
+| Meeting conversation, 15 speakers | 15.1% | 7.4% |
 
-### New: file input
+### What changes for you
 
-- `mika [--raw] FILE` transcribes a WAV, FLAC or MP3 file of up to five minutes,
-  at any sample rate or channel count. Other formats, such as M4A or Ogg, need
-  converting first, for example `ffmpeg -i memo.m4a memo.wav`.
-- Files go through the same speech detection, recognition and formatting as
-  dictation, with the same output and exit codes: the transcript on stdout,
-  `3` when there is no speech, and `--raw` to skip formatting.
-- Files longer than five minutes are rejected with an error rather than cut
-  short. Unreadable or unsupported files fail before the model is checked.
-- File mode never opens the microphone and needs no interactive terminal, so it
-  works from scripts and scheduled jobs once the model is downloaded. The model
-  download still asks for consent in a terminal; without one, Mika exits 1 and
-  asks for one interactive run. In a terminal, Esc or Ctrl+C still cancels.
-- Use `mika -- -name.wav` for a file name that starts with `-`.
+- **One new download.** The next run in a terminal asks to download the 335 MB
+  model. Once it is verified, Mika deletes the old one.
+- **Much smaller app.** The archives are 14 MB for Linux, 9 MB for Windows and
+  6 MB for Mac, down from 62, 56 and 54 MB.
+- **`--raw`** now takes the normal transcript and removes the punctuation and
+  capitals. The words are the same.
+- **Speed is similar.** On a 4-core test machine, one minute of audio takes about
+  3.2 seconds (was 2.7) and five minutes about 15 (was 12). Five minutes of audio
+  needs about half the memory it did.
+- **A warning instead of a silent gap.** If part of a recording cannot be fully
+  transcribed, Mika prints what it has and says so on stderr.
 
-### Fixes
+### Build
 
-- The Windows installer now replaces an existing app folder only when it carries
-  Mika's ownership markers, so it cannot overwrite unrelated data.
-
-### Build and documentation
-
-- Fetch ONNX Runtime headers and notices from the pinned NuGet package.
-- Rewrite the README and usage guide in plain language, with a terminal demo.
-- Run CI on an active macOS runner, test the real decoder on all three platforms
-  and add an end-to-end file transcription test with the real model.
+- Building from source no longer needs Python.
+- ONNX Runtime and SentencePiece are no longer used, and Mika's own code is all C.
 
 ### Update
 
@@ -56,11 +51,13 @@ curl -fsSL https://raw.githubusercontent.com/nochinsky/mika/main/install.sh | ba
 curl -fsSL https://raw.githubusercontent.com/nochinsky/mika/main/install-macos.sh | bash
 ```
 
-The downloaded Granite speech model is reused. Check the update with
-`mika --version`, which should print `mika 0.4.0`.
+Then run `mika` once in a terminal to download the new speech model. Do this
+before any script or scheduled job that uses Mika, because without a terminal it
+cannot ask and exits 1. Check the update with `mika --version`, which should
+print `mika 0.5.0`.
 
 Recognition can still mishear names, numbers and negations; review important
 output. Mac support remains experimental, and binaries remain ad-hoc signed
 rather than Developer ID-signed/notarized. See the
-[Mac guide](https://github.com/nochinsky/mika/blob/v0.4.0/docs/macos.md) for security
+[Mac guide](https://github.com/nochinsky/mika/blob/v0.5.0/docs/macos.md) for security
 approval and hardware acceptance limits.

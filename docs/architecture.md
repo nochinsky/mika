@@ -45,7 +45,7 @@ and earlier used, after the new model is verified. The consent prompt says so.
 | `platform.c` | Native Windows/POSIX terminal, signals, files, locks, and timing |
 | `verify.c` | Shared size and SHA-256 checks |
 | `model.c` | Consented HTTPS download and verified atomic model publication |
-| `assets.cpp` | Executable-relative payload paths, with rooted and traversing suffixes rejected |
+| `assets.c` | Paths of files shipped beside the executable |
 | `audio_file.c` | WAV, FLAC, and MP3 decoding to 16 kHz mono through miniaudio |
 | `engine.c` | Speech admission and recognition through the pinned transcribe API |
 | `raw_text.c` | `--raw`: removes punctuation and capitals from the transcript |
@@ -69,15 +69,11 @@ See the [validation methods](validation.md) for test coverage and its limits.
 
 ## Build and distribution
 
-Build-only `scripts/asset_io.py` handles bounded HTTPS, verified caches, and
-payload rollback. The Silero worker is killed and reaped after 120 seconds.
-The installed app uses the resulting payload directly.
-
-Publication assumes one build-cache writer. Handled failures preserve the
-previous payload and failed rollbacks retain recovery files. Forced termination
-can leave scratch or recovery directories. Packaging requires exact payload and
-notice inventories, nonempty regular files, and roots free of symlinks or Windows
-junctions. Platform installers use stock shell or PowerShell tooling.
+CMake downloads the pinned sources and the Silero file, and refuses content that
+does not match its SHA-256. The installed app uses that file directly. Packaging
+requires exact payload and notice inventories, nonempty regular files, and roots
+free of symlinks or Windows junctions. Platform installers use stock shell or
+PowerShell tooling.
 
 Native CI checks all three platform archives and their checksums before the
 separately gated release step. See [build and release instructions](../CONTRIBUTING.md)

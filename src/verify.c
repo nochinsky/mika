@@ -17,7 +17,7 @@ void mika_sha256_hex(const unsigned char digest[32], char hex[65])
 
 int mika_model_verify(const char *path, uint64_t expected_bytes, const char *expected_sha256)
 {
-    if (mika_cancelled(NULL)) { return 130; }
+    if (mika_cancelled()) { return 130; }
     FILE *file = mika_fopen(path, "rb");
     if (!file) { return errno == ENOENT ? MIKA_MODEL_INVALID : MIKA_MODEL_IO_ERROR; }
     uint64_t file_bytes = 0;
@@ -34,7 +34,7 @@ int mika_model_verify(const char *path, uint64_t expected_bytes, const char *exp
     uint64_t total = 0;
     size_t bytes;
     while ((bytes = fread(buffer, 1, sizeof(buffer), file)) > 0) {
-        if (mika_cancelled(NULL)) { result = 130; goto done; }
+        if (mika_cancelled()) { result = 130; goto done; }
         if ((uint64_t)bytes > expected_bytes - total) { goto done; }
         total += (uint64_t)bytes;
         if (EVP_DigestUpdate(hash, buffer, bytes) != 1) { result = MIKA_MODEL_IO_ERROR; goto done; }

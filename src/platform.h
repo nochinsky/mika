@@ -12,12 +12,17 @@ enum { MIKA_KEY_TIMEOUT = -1, MIKA_KEY_ERROR = -2 };
 /* Encoding only: safe for --help without an interactive console. Restored at exit. */
 void mika_console_utf8(void);
 int mika_platform_init(void);
-int mika_cancelled(void *unused);
+int mika_cancelled(void);
 double mika_now(void);
 int mika_stderr_is_terminal(void);
 /* Transient ASCII status on stderr only; silent when redirected. Clear before diagnostics. */
 void mika_status_show(const char *message);
 void mika_status_clear(void);
+/* Clear any status line, then print "mika: ", the message and a newline to stderr. */
+#ifdef __GNUC__
+__attribute__((format(printf, 1, 2)))
+#endif
+void mika_error(const char *format, ...);
 MikaTerminal *mika_terminal_open(void);
 int mika_terminal_key(MikaTerminal *terminal, unsigned timeout_ms);
 void mika_terminal_discard_input(MikaTerminal *terminal);
@@ -32,8 +37,9 @@ int mika_mkdirs(const char *directory);
 FILE *mika_fopen(const char *path, const char *mode);
 #ifdef _WIN32
 #include <stddef.h>
-/* UTF-16 copy of a UTF-8 path for wide Windows APIs, or NULL. Caller frees. */
+/* Copy a path between UTF-8 and the UTF-16 of Windows APIs, or NULL. Caller frees. */
 wchar_t *mika_wide_path(const char *text);
+char *mika_utf8_path(const wchar_t *wide);
 #endif
 int mika_file_size(FILE *file, uint64_t *size);
 FILE *mika_temp_file(const char *destination, char **path);

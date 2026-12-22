@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(mika_model_free LANGUAGES C CXX)
+project(mika_model_free LANGUAGES C)
 # Separate developer entry point, not an alternate application configuration.
 # No FetchContent, microphone, model conversion, or external Python packages.
 get_filename_component(MIKA_ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
@@ -11,9 +11,6 @@ configure_file("${MIKA_ROOT}/src/mika_version.h.in" generated/mika_version.h @ON
 set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 include(CTest)
 find_package(CURL 7.85 REQUIRED)
@@ -23,7 +20,7 @@ include("${MIKA_ROOT}/cmake/Core.cmake")
 include("${MIKA_ROOT}/cmake/UnitTests.cmake")
 
 add_executable(mika-unit "${MIKA_ROOT}/tests/unit.c")
-target_link_libraries(mika-unit PRIVATE mika_model mika_pcm)
+target_link_libraries(mika-unit PRIVATE mika_model mika_pcm mika_assets)
 mika_warnings(mika-unit)
 add_test(NAME unit COMMAND mika-unit "${CMAKE_BINARY_DIR}/test-data/unit")
 add_executable(mika-download-test "${MIKA_ROOT}/tests/download.c")
@@ -44,7 +41,7 @@ add_test(NAME cli COMMAND "${Python3_EXECUTABLE}" "${MIKA_ROOT}/tests/cli.py"
     "$<TARGET_FILE:mika-cli-model-test>" "$<TARGET_FILE:mika-cli-fixture>")
 add_test(NAME download COMMAND "${Python3_EXECUTABLE}" "${MIKA_ROOT}/tests/download.py"
     "$<TARGET_FILE:mika-download-test>")
-foreach(test IN ITEMS metadata package spoken_evaluation accuracy_check benchmark_tools speech_assets release_assets release_publish)
+foreach(test IN ITEMS metadata package spoken_evaluation accuracy_check benchmark_tools release_assets release_publish)
     add_test(NAME ${test} COMMAND "${Python3_EXECUTABLE}" "${MIKA_ROOT}/tests/${test}.py")
 endforeach()
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

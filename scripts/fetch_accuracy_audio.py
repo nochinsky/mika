@@ -5,18 +5,42 @@ that lists several clips is written as one file with the clips joined end to end
 Public read speech only (CC BY 4.0); nothing is uploaded or redistributed.
 """
 import argparse
+import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
 import struct
 import tarfile
+import urllib.request
 
-from asset_io import fetch
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = '70bb2e84b976b7e960aa89f1c648e09c59f894dd'
-ARCHIVE = (f'https://huggingface.co/datasets/google/fleurs/resolve/{REVISION}/data/en_us/audio/test.tar.gz',
-           289851356, 'd9c2e37b41aacd41bc283554a0a82b5476b36887049774ecb2819dcaaa55a356')
+ARCHIVE_URL = f'https://huggingface.co/datasets/google/fleurs/resolve/{REVISION}/data/en_us/audio/test.tar.gz'
+ARCHIVE_SHA256 = 'd9c2e37b41aacd41bc283554a0a82b5476b36887049774ecb2819dcaaa55a356'
 MAX_CLIP_BYTES = 64 * 1024 * 1024
+
+
+def verified(path):
+    with path.open('rb') as archive:
+        return hashlib.file_digest(archive, 'sha256').hexdigest() == ARCHIVE_SHA256
+
+
+def fetch_archive(cache):
+    archive = cache / 'fleurs-en_us-test.tar.gz'
+    if archive.is_file() and verified(archive):
+        return archive
+    cache.mkdir(parents=True, exist_ok=True)
+    partial = archive.with_suffix('.part')
+    print('Downloading the 290 MB FLEURS archive', flush=True)
+    with urllib.request.urlopen(ARCHIVE_URL, timeout=30) as response, partial.open('wb') as output:
+        shutil.copyfileobj(response, output)
+    if not verified(partial):
+        partial.unlink()
+        raise SystemExit('The downloaded FLEURS archive does not match its pinned SHA-256')
+    os.replace(partial, archive)
+    return archive
 
 
 def wav_samples(data):
@@ -58,7 +82,7 @@ def main():
     sources = {Path(case['audio']).name: case.get('clips') or [Path(case['audio']).name]
                for case in manifest['cases']}
     wanted = {name for names in sources.values() for name in names}
-    archive = fetch(args.cache, 'fleurs-en_us-test.tar.gz', ARCHIVE, timeout=900)
+    archive = fetch_archive(args.cache)
     audio = args.output / 'audio'
     audio.mkdir(parents=True, exist_ok=True)
     found = {}

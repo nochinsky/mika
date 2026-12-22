@@ -5,7 +5,7 @@ dictation separately. Each measures a different part of Mika.
 
 ## Fast model-free checks
 
-Requires CMake 3.24+, C17/C++17, system libcurl 7.85+/OpenSSL Crypto 1.1.1+ and
+Requires CMake 3.24+, a C17 compiler, system libcurl 7.85+/OpenSSL Crypto 1.1.1+ and
 Python 3.12+ standard library. No ML packages, downloaded weights, installed Mika
 or microphone are needed.
 
@@ -84,10 +84,10 @@ passages, use `tests/accuracy_passage_cases.json` and
 `tests/accuracy_passages_baseline.json`.
 
 The first command downloads a 290 MB archive once and caches it. The check
-fails if raw or default (reported as `formatted`) word error rate rises by more than 0.5 percentage
-points over [the baseline](../tests/accuracy_baseline.json), if a clip newly
-loses a negation, if more numbers are missed or sentences dropped, or if pipeline
-or word-preservation failures increase. CI runs all three sets. After
+fails if raw or default (reported as `formatted`) word error rate rises by more
+than 0.5 percentage points over [the baseline](../tests/accuracy_baseline.json),
+if a clip newly loses a negation, if more numbers are missed or sentences dropped,
+or if pipeline or word-preservation failures increase. CI runs all three sets. After
 an intended improvement, record the new numbers with `--record` and commit the
 baseline in the same change.
 

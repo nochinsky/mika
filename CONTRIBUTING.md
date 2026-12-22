@@ -9,10 +9,10 @@ focused and preserve the transcript, cancellation, privacy and exit-code contrac
 - **Mac:** Apple Silicon ARM64, macOS 14+, Xcode Command Line Tools; experimental.
 - **Linux:** x86-64, C17/C++17 compiler and native development dependencies.
 - **Windows:** x64, Visual Studio 2022 Desktop development with C++ and vcpkg.
-- **All platforms:** CMake 3.24+, libcurl 7.85+, OpenSSL Crypto 1.1.1+ and
-  Python 3.12+ (standard library only).
+- **All platforms:** CMake 3.24+, libcurl 7.85+, OpenSSL Crypto 1.1.1+. The
+  script-driven tests also need Python 3.12+ (standard library only).
 
-Python is a development dependency, not an installed-app requirement. Initial
+Neither the build nor the installed app needs Python. Initial
 builds fetch pinned native sources and the Silero VAD, and cache them in the build
 directory. Model and dependency identities are pinned in source; see
 [notices](THIRD_PARTY_NOTICES.md).

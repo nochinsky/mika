@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What Mika is
 
-A one-shot, offline English dictation CLI (C17 + some C++17): **run → speak → Enter → transcript on stdout → exit**, or `mika [--raw] FILE` to transcribe a WAV/FLAC/MP3 file of up to 5 minutes. Read `GOAL.md` (scope, priorities, non-goals) and `docs/architecture.md` before changing runtime behavior. `GOAL.md` says to fix observed problems, not add speculative options or abstractions. Non-goals include model menus, GPU requirements, LLM rewriting, clipboard access, simulated typing and config wizards.
+A one-shot, offline English dictation CLI (C17): **run → speak → Enter → transcript on stdout → exit**, or `mika [--raw] FILE` to transcribe a WAV/FLAC/MP3 file of up to 5 minutes. Read `GOAL.md` (scope, priorities, non-goals) and `docs/architecture.md` before changing runtime behavior. `GOAL.md` says to fix observed problems, not add speculative options or abstractions. Non-goals include model menus, GPU requirements, LLM rewriting, clipboard access, simulated typing and config wizards.
 
 These contracts must not change:
 - Transcript goes to stdout. Status and errors go to stderr, and status lines are hidden when stderr is redirected.
@@ -14,11 +14,11 @@ These contracts must not change:
 - No telemetry, uploads, saved recordings or background service. The only network access is the consented first-run model download.
 - Dictated text and inference exception messages never appear in diagnostics.
 - `--raw` only removes punctuation and capitals. Speech admission (Silero) still runs and is still verified.
-- The installed app must never require Python. Python is only for building and development.
+- The installed app must never require Python. Python is only for tests and development tools.
 
 ## Build
 
-Python 3.12+ is required at configure time, because CMake runs `scripts/fetch_speech_assets.py`. The standard library is enough; no venv is needed.
+Building needs no Python. The script-driven tests need Python 3.12+, standard library only.
 
 Linux:
 
@@ -62,19 +62,19 @@ The runtime pipeline is orchestrated by `src/main.c`:
 
 Supporting modules:
 - `platform.c` wraps all Windows/POSIX differences: terminal, signals, files, locks and timing.
-- `assets.cpp` resolves payload paths relative to the executable and rejects rooted or traversing suffixes.
+- `assets.c` finds files shipped beside the executable.
+
+Report errors with `mika_error()`: it clears the status line and adds the `mika: ` prefix and newline.
 
 CMake layout:
 - `cmake/Core.cmake` holds the shared Mika-owned static libs and `mika_warnings()`: `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`, or `/W4` on MSVC. Apply `mika_warnings()` to new targets.
-- `cmake/Speech.cmake` handles Silero asset provisioning.
+- `cmake/Speech.cmake` downloads and bundles Silero, using the pin in `src/speech_asset.h`.
 
 Test doubles:
 - `tests/cli_stubs.c` links with `src/main.c` to build `mika-cli-fixture` with fake inference.
 - `tests/fake-transcribe/` provides fake transcribe headers for the model-free build.
 
-Build-time scripts:
-- `scripts/asset_io.py` is the shared bounded-HTTPS, verified-cache and rollback helper used by the `fetch_*` scripts.
-- `scripts/package.py` and the `check_*` scripts build and validate release archives, with exact payload and notice inventories.
+Release scripts: `scripts/package.py` and the `check_*` scripts build and validate release archives, with exact payload and notice inventories.
 
 ## Releases
 

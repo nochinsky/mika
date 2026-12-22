@@ -44,7 +44,7 @@ struct Cancellation { MikaTerminal *terminal; int result; };
 static int cancel_requested(void *userdata)
 {
     struct Cancellation *cancel = userdata;
-    if (mika_cancelled(NULL)) { cancel->result = 130; }
+    if (mika_cancelled()) { cancel->result = 130; }
     /* Also consume keys queued while loading or doing synchronous inference. */
     if (!cancel->result && cancel->terminal) { cancel->result = mika_terminal_poll_cancel(cancel->terminal); }
     return cancel->result != 0;
@@ -58,10 +58,9 @@ static int record_until_finished(MikaAudio *audio, struct Cancellation *cancel, 
     size_t previous_frames = 0;
     unsigned previous_second = UINT32_MAX;
     for (;;) {
-        if (mika_cancelled(NULL)) { return 130; }
+        if (mika_cancelled()) { return 130; }
         if (mika_audio_failed(audio)) {
-            mika_status_clear();
-            fputs("mika: microphone capture stopped unexpectedly.\n", stderr);
+            mika_error("microphone capture stopped unexpectedly.");
             return 1;
         }
         size_t frames = mika_audio_frames(audio);
@@ -75,8 +74,7 @@ static int record_until_finished(MikaAudio *audio, struct Cancellation *cancel, 
         }
         if (frames != previous_frames) { last_audio = mika_now(); previous_frames = frames; }
         if (mika_now() - last_audio > 5.0) {
-            mika_status_clear();
-            fputs("mika: no audio is arriving from the microphone. Check your system input.\n", stderr);
+            mika_error("no audio is arriving from the microphone. Check your system input.");
             return 1;
         }
         if (frames >= MIKA_MAX_FRAMES) { *limit_reached = 1; return 0; }
@@ -105,18 +103,18 @@ int main(int argc, char **argv)
         if (!options_ended && strcmp(argument, "--") == 0) { options_ended = 1; continue; }
         if (!options_ended && !raw && strcmp(argument, "--raw") == 0) { raw = 1; continue; }
         if (!file && argument[0] && (options_ended || argument[0] != '-')) { file = argument; continue; }
-        fputs("mika: unexpected argument. Run 'mika --help' for usage.\n", stderr);
+        mika_error("unexpected argument. Run 'mika --help' for usage.");
         return 2;
     }
     if (mika_platform_init() != 0) {
-        fputs("mika: cannot initialize cancellation handling.\n", stderr);
+        mika_error("cannot initialize cancellation handling.");
         return 1;
     }
     /* A file needs no terminal: keys only add Esc cancellation and download consent. */
     MikaTerminal *terminal = mika_terminal_open();
     if (!terminal && !file) {
-        fputs("mika: no controlling terminal. Run Mika from an interactive terminal.\n"
-              "      Redirecting stdout (mika > notes.txt) is supported.\n", stderr);
+        mika_error("no controlling terminal. Run Mika from an interactive terminal.\n"
+                   "      Redirecting stdout (mika > notes.txt) is supported.");
         return 1;
     }
     struct Cancellation cancel = {terminal, 0};
@@ -155,8 +153,7 @@ int main(int argc, char **argv)
         if (result) { goto done; }
         if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
         if (mika_audio_failed(audio)) {
-            mika_status_clear();
-            fputs("mika: microphone capture failed; no transcript produced.\n", stderr);
+            mika_error("microphone capture failed; no transcript produced.");
             result = 1;
             goto done;
         }
@@ -176,8 +173,7 @@ int main(int argc, char **argv)
         size_t bytes = strlen(text) + 1;
         raw_copy = malloc(bytes);
         if (!raw_copy) {
-            mika_status_clear();
-            fputs("mika: not enough memory to prepare the transcript.\n", stderr);
+            mika_error("not enough memory to prepare the transcript.");
             result = 1;
             goto done;
         }
@@ -192,15 +188,15 @@ done:
     /* Restore the terminal before publishing output or final diagnostics. */
     mika_terminal_close(terminal);
     free(model_path);
-    if (mika_cancelled(NULL)) { result = 130; }
+    if (mika_cancelled()) { result = 130; }
     else if (cancel.result) { result = cancel.result; }
-    if (result == 1 && cancel.result == 1) { fputs("mika: lost the controlling terminal.\n", stderr); }
+    if (result == 1 && cancel.result == 1) { mika_error("lost the controlling terminal."); }
     if (result == 130) { fputs("Cancelled.\n", stderr); }
     if (!result && (!text || !text[strspn(text, " \t\r\n\v\f")])) { result = 3; }
     if (result == 3) { fputs("No speech recognized.\n", stderr); }
     if (!result) {
         if (puts(text) == EOF || fflush(stdout) != 0) {
-            fputs("mika: cannot write the transcript to stdout.\n", stderr);
+            mika_error("cannot write the transcript to stdout.");
             result = 1;
         }
     }

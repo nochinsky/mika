@@ -47,34 +47,30 @@ static int download_progress(void *userdata, curl_off_t total, curl_off_t curren
     return 0;
 }
 
-int mika_model_download(const char *url, const char *destination, uint64_t expected_bytes,
-                        const char *expected_sha256, MikaTerminal *terminal)
+static const char *certificate_bundle(void)
 {
-    int result = 1;
-    char *temporary = NULL;
-    struct Download download = {0};
-    download.limit = expected_bytes;
-    download.terminal = terminal;
-    download.last_percent = -1;
-    download.show_progress = mika_stderr_is_terminal();
-    if (mika_cancelled()) { return 130; }
-    if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
-        mika_error("cannot initialize HTTPS downloads.");
-        return 1;
+    /* Standard curl CLI convention, useful behind a privately trusted proxy. */
+    const char *bundle = getenv("CURL_CA_BUNDLE");
+    if (bundle && bundle[0]) { return bundle; }
+#ifndef _WIN32
+    /* Static release dependencies must use the HOST trust store, not a
+     * build runner's vcpkg prefix. These cover Arch, Debian/Ubuntu and Fedora. */
+    static const char *const paths[] = {"/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem",
+                                        "/etc/pki/tls/certs/ca-bundle.crt"};
+    for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i) {
+        FILE *certificates = fopen(paths[i], "rb");
+        if (certificates) { fclose(certificates); return paths[i]; }
     }
-    CURL *curl = curl_easy_init();
-    download.hash = EVP_MD_CTX_new();
-    download.file = mika_temp_file(destination, &temporary);
-    if (!curl || !download.hash || !download.file ||
-        EVP_DigestInit_ex(download.hash, EVP_sha256(), NULL) != 1) {
-        mika_error("cannot create a private model download file.");
-        goto done;
-    }
-    char error[CURL_ERROR_SIZE] = {0};
-    CURLcode setting = CURLE_OK;
+#endif
+    return NULL;
+}
+
+static CURLcode configure_transfer(CURL *curl, const char *url, char *error, struct Download *download)
+{
+    CURLcode status = CURLE_OK;
 #define SET_OPTION(option, value) do { \
-    CURLcode status = curl_easy_setopt(curl, option, value); \
-    if (status != CURLE_OK) { setting = status; } \
+    status = curl_easy_setopt(curl, option, value); \
+    if (status != CURLE_OK) { return status; } \
 } while (0)
     SET_OPTION(CURLOPT_URL, url);
     SET_OPTION(CURLOPT_ERRORBUFFER, error);
@@ -85,85 +81,106 @@ int mika_model_download(const char *url, const char *destination, uint64_t expec
     SET_OPTION(CURLOPT_FAILONERROR, 1L);
     SET_OPTION(CURLOPT_SSL_VERIFYPEER, 1L);
     SET_OPTION(CURLOPT_SSL_VERIFYHOST, 2L);
-    /* Standard curl CLI convention, useful behind a privately trusted proxy. */
-    const char *ca_bundle = getenv("CURL_CA_BUNDLE");
-    if (ca_bundle && ca_bundle[0]) { SET_OPTION(CURLOPT_CAINFO, ca_bundle); }
-#ifndef _WIN32
-    else {
-        /* Static release dependencies must use the HOST trust store, not a
-         * build runner's vcpkg prefix. These cover Arch, Debian/Ubuntu and Fedora. */
-        const char *paths[] = {"/etc/ssl/certs/ca-certificates.crt", "/etc/ssl/cert.pem",
-                               "/etc/pki/tls/certs/ca-bundle.crt"};
-        for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i) {
-            FILE *certificates = fopen(paths[i], "rb");
-            if (certificates) {
-                fclose(certificates);
-                SET_OPTION(CURLOPT_CAINFO, paths[i]);
-                break;
-            }
-        }
-    }
-#endif
+    const char *certificates = certificate_bundle();
+    if (certificates) { SET_OPTION(CURLOPT_CAINFO, certificates); }
     SET_OPTION(CURLOPT_CONNECTTIMEOUT, 30L);
     SET_OPTION(CURLOPT_LOW_SPEED_LIMIT, 1024L);
     SET_OPTION(CURLOPT_LOW_SPEED_TIME, 30L);
     SET_OPTION(CURLOPT_TIMEOUT, 3600L);
     SET_OPTION(CURLOPT_NOSIGNAL, 1L);
-    SET_OPTION(CURLOPT_MAXFILESIZE_LARGE, (curl_off_t)expected_bytes);
+    SET_OPTION(CURLOPT_MAXFILESIZE_LARGE, (curl_off_t)download->limit);
     SET_OPTION(CURLOPT_USERAGENT, "mika/" MIKA_VERSION);
     SET_OPTION(CURLOPT_WRITEFUNCTION, download_write);
-    SET_OPTION(CURLOPT_WRITEDATA, &download);
+    SET_OPTION(CURLOPT_WRITEDATA, download);
     SET_OPTION(CURLOPT_NOPROGRESS, 0L);
     SET_OPTION(CURLOPT_XFERINFOFUNCTION, download_progress);
-    SET_OPTION(CURLOPT_XFERINFODATA, &download);
+    SET_OPTION(CURLOPT_XFERINFODATA, download);
 #undef SET_OPTION
-    if (setting != CURLE_OK) {
-        mika_error("cannot configure HTTPS download: %s.", curl_easy_strerror(setting));
-        goto done;
+    return status;
+}
+
+static int transfer(CURL *curl, const char *url, struct Download *download)
+{
+    char error[CURL_ERROR_SIZE] = {0};
+    CURLcode status = configure_transfer(curl, url, error, download);
+    if (status != CURLE_OK) {
+        mika_error("cannot configure HTTPS download: %s.", curl_easy_strerror(status));
+        return 1;
     }
-    CURLcode transfer = curl_easy_perform(curl);
-    if (download.show_progress) { fputc('\n', stderr); }
-    if (mika_cancelled() || download.stop_result == 130) { result = 130; goto done; }
-    if (download.stop_result) {
+    status = curl_easy_perform(curl);
+    if (download->show_progress) { fputc('\n', stderr); }
+    if (mika_cancelled() || download->stop_result == 130) { return 130; }
+    if (download->stop_result) {
         mika_error("lost the controlling terminal; download discarded.");
-        goto done;
+        return 1;
     }
     long response = 0;
     curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response);
-    if (transfer != CURLE_OK || response != 200) {
-        mika_error("download failed: %s (HTTP %ld).",
-                   error[0] ? error : curl_easy_strerror(transfer), response);
-        goto done;
+    if (status != CURLE_OK || response != 200) {
+        mika_error("download failed: %s (HTTP %ld).", error[0] ? error : curl_easy_strerror(status), response);
+        return 1;
     }
+    return 0;
+}
+
+static int verify_download(struct Download *download, const char *expected_sha256)
+{
     unsigned char digest[EVP_MAX_MD_SIZE];
     unsigned digest_bytes = 0;
     char hex[65];
-    if (EVP_DigestFinal_ex(download.hash, digest, &digest_bytes) != 1 || digest_bytes != 32) {
+    if (EVP_DigestFinal_ex(download->hash, digest, &digest_bytes) != 1 || digest_bytes != 32) {
         mika_error("cannot finish the model checksum.");
-        goto done;
+        return 1;
     }
     mika_sha256_hex(digest, hex);
-    if (download.bytes != expected_bytes || strcmp(hex, expected_sha256) != 0) {
+    if (download->bytes != download->limit || strcmp(hex, expected_sha256) != 0) {
         mika_error("model size or SHA-256 mismatch; download discarded.");
-        goto done;
+        return 1;
     }
-    if (mika_flush_file(download.file) != 0) {
-        mika_error("cannot flush the downloaded model to disk.");
-        goto done;
+    return 0;
+}
+
+/* Closes the file. The destination only ever holds a complete, verified model. */
+static int publish_download(struct Download *download, const char *temporary, const char *destination)
+{
+    int flushed = mika_flush_file(download->file);
+    int closed = fclose(download->file);
+    download->file = NULL;
+    if (flushed != 0 || closed != 0) {
+        mika_error("cannot write the downloaded model to disk.");
+        return 1;
     }
-    int close_result = fclose(download.file);
-    download.file = NULL;
-    if (close_result != 0) {
-        mika_error("cannot close the downloaded model file.");
-        goto done;
-    }
-    if (mika_cancelled()) { result = 130; goto done; }
+    if (mika_cancelled()) { return 130; }
     if (mika_replace_file(temporary, destination) != 0) {
         mika_error("cannot publish the verified model in its data directory.");
-        goto done;
+        return 1;
     }
-    result = 0;
-done:
+    return 0;
+}
+
+int mika_model_download(const char *url, const char *destination, uint64_t expected_bytes,
+                        const char *expected_sha256, MikaTerminal *terminal)
+{
+    if (mika_cancelled()) { return 130; }
+    if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK) {
+        mika_error("cannot initialize HTTPS downloads.");
+        return 1;
+    }
+    int result = 1;
+    char *temporary = NULL;
+    CURL *curl = curl_easy_init();
+    struct Download download = {
+        .file = mika_temp_file(destination, &temporary), .hash = EVP_MD_CTX_new(), .terminal = terminal,
+        .limit = expected_bytes, .last_percent = -1, .show_progress = mika_stderr_is_terminal(),
+    };
+    if (!curl || !download.hash || !download.file ||
+        EVP_DigestInit_ex(download.hash, EVP_sha256(), NULL) != 1) {
+        mika_error("cannot create a private model download file.");
+    } else {
+        result = transfer(curl, url, &download);
+        if (!result) { result = verify_download(&download, expected_sha256); }
+        if (!result) { result = publish_download(&download, temporary, destination); }
+    }
     if (download.file) { fclose(download.file); }
     if (temporary) { mika_remove_file(temporary); }
     free(temporary);
@@ -179,6 +196,54 @@ static int previous_model_exists(const char *path)
     FILE *file = path ? mika_fopen(path, "rb") : NULL;
     if (file) { fclose(file); }
     return file != NULL;
+}
+
+/* Consent is only ever read from a terminal, never from stdin or a script. */
+static int ask_to_download(MikaTerminal *terminal, const char *path, int replaces_previous)
+{
+    if (!terminal) {
+        mika_error("the speech model is missing or incomplete. Run 'mika' once in an\n"
+                   "      interactive terminal to download it, then retry.");
+        return 1;
+    }
+    fprintf(stderr, "  Mika needs its English speech model (" MIKA_MODEL_SIZE_TEXT ").\n"
+                    "  Location: %s\n"
+                    "  Installation/replacement happens only after verification.\n", path);
+    if (replaces_previous) {
+        fputs("  It replaces the model of an older Mika version, which is then deleted.\n", stderr);
+    }
+    fputs("  Download now? [y/N] ", stderr);
+    fflush(stderr);
+    int key;
+    do {
+        if (mika_cancelled()) { return 130; }
+        key = mika_terminal_key(terminal, 100);
+    } while (key == MIKA_KEY_TIMEOUT);
+    if (key == MIKA_KEY_ERROR) {
+        fputc('\n', stderr);
+        mika_error("lost the controlling terminal.");
+        return 1;
+    }
+    const int accepted = key == 'y' || key == 'Y';
+    fputs(accepted ? "yes\n" : "no\n", stderr);
+    return accepted ? 0 : 130;
+}
+
+/* Called with the directory locked. */
+static int install_model(MikaTerminal *terminal, const char *path, const char *previous)
+{
+    /* Another process may have completed installation while we asked for consent. */
+    int valid = mika_model_verify(path, MIKA_MODEL_BYTES, MIKA_MODEL_SHA256);
+    if (valid == 130) { return 130; }
+    if (valid == MIKA_MODEL_VALID) { return 0; }
+    fputs("  Downloading and verifying model; Ctrl+C or Esc cancels.\n", stderr);
+    int result = mika_model_download(MIKA_MODEL_URL, path, MIKA_MODEL_BYTES, MIKA_MODEL_SHA256, terminal);
+    if (result) { return result; }
+    if (previous_model_exists(previous) && mika_remove_file(previous) != 0) {
+        mika_error("cannot delete the older model: %s", previous);
+    }
+    fputs("  Model ready.\n", stderr);
+    return 0;
 }
 
 int mika_model_ensure(MikaTerminal *terminal, char **model_path)
@@ -201,38 +266,9 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
         mika_error("cannot read model at %s. Check file permissions.", path);
         goto done;
     }
-    if (!terminal) {
-        /* Consent is only ever read from a terminal, never from stdin or a script. */
-        mika_error("the speech model is missing or incomplete. Run 'mika' once in an\n"
-                   "      interactive terminal to download it, then retry.");
-        goto done;
-    }
-    const int replaces_previous = previous_model_exists(previous);
-    fprintf(stderr, "  Mika needs its English speech model (" MIKA_MODEL_SIZE_TEXT ").\n"
-                    "  Location: %s\n"
-                    "  Installation/replacement happens only after verification.\n", path);
-    if (replaces_previous) {
-        fputs("  It replaces the model of an older Mika version, which is then deleted.\n", stderr);
-    }
-    fputs("  Download now? [y/N] ", stderr);
-    fflush(stderr);
-    for (;;) {
-        if (mika_cancelled()) { result = 130; goto done; }
-        int key = mika_terminal_key(terminal, 100);
-        if (key == MIKA_KEY_TIMEOUT) { continue; }
-        if (key == MIKA_KEY_ERROR) {
-            fputc('\n', stderr);
-            mika_error("lost the controlling terminal.");
-            goto done;
-        }
-        if (key != 'y' && key != 'Y') {
-            fputs("no\n", stderr);
-            result = 130;
-            goto done;
-        }
-        fputs("yes\n", stderr);
-        break;
-    }
+    result = ask_to_download(terminal, path, previous_model_exists(previous));
+    if (result) { goto done; }
+    result = 1;
     if (mika_mkdirs(directory) != 0) {
         mika_error("cannot create model directory: %s.", directory);
         goto done;
@@ -242,18 +278,7 @@ int mika_model_ensure(MikaTerminal *terminal, char **model_path)
         mika_error("cannot lock the model directory; another Mika may be preparing it. Try again.");
         goto done;
     }
-    /* Another process may have completed installation while we asked for consent. */
-    valid = mika_model_verify(path, MIKA_MODEL_BYTES, MIKA_MODEL_SHA256);
-    if (valid == 130) { result = 130; goto done; }
-    if (valid == MIKA_MODEL_VALID) { result = 0; goto done; }
-    fputs("  Downloading and verifying model; Ctrl+C or Esc cancels.\n", stderr);
-    result = mika_model_download(MIKA_MODEL_URL, path, MIKA_MODEL_BYTES, MIKA_MODEL_SHA256, terminal);
-    if (!result) {
-        if (replaces_previous && mika_remove_file(previous) != 0) {
-            mika_error("cannot delete the older model: %s", previous);
-        }
-        fputs("  Model ready.\n", stderr);
-    }
+    result = install_model(terminal, path, previous);
 done:
     mika_lock_release(lock);
     free(directory);

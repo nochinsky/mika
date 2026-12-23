@@ -67,10 +67,6 @@ people and microphones, so loudness can jump between sentences more than in real
 dictation. A sentence counts as dropped when fewer than half its words survive in
 order. The grouping and the threshold were fixed before the set was scored.
 
-The same passages are scored a second time with `--live`, which passes the audio on in
-steps, as the microphone does. Mika then transcribes in the pauses, so the text can
-differ from that of a complete file.
-
 The audio is downloaded from the pinned upstream archive and is not
 redistributed.
 
@@ -85,14 +81,13 @@ python3 scripts/check_accuracy.py --report build/accuracy-report.json \
 For the number set, add `--cases tests/accuracy_number_cases.json` to the first
 command and use `tests/accuracy_numbers_baseline.json` as the baseline. For the
 passages, use `tests/accuracy_passage_cases.json` and
-`tests/accuracy_passages_baseline.json`, or with `--live` for the second command
-`tests/accuracy_live_baseline.json`.
+`tests/accuracy_passages_baseline.json`.
 
 The first command downloads a 290 MB archive once and caches it. The check
 fails if raw or default (reported as `formatted`) word error rate rises by more
 than 0.5 percentage points over [the baseline](../tests/accuracy_baseline.json),
 if a clip newly loses a negation, if more numbers are missed or sentences dropped,
-or if pipeline or word-preservation failures increase. CI runs all four checks. After
+or if pipeline or word-preservation failures increase. CI runs all three checks. After
 an intended improvement, record the new numbers with `--record` and commit the
 baseline in the same change.
 

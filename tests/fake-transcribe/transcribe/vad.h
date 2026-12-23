@@ -12,7 +12,5 @@ transcribe_status transcribe_vad_session_init(struct transcribe_model *model, co
 void transcribe_vad_session_free(struct transcribe_vad_session *session);
 void transcribe_vad_set_abort_callback(struct transcribe_vad_session *session, transcribe_abort_callback callback, void *userdata);
 transcribe_status transcribe_vad_run(struct transcribe_vad_session *session, const float *pcm, int frames, const struct transcribe_vad_params *params);
-transcribe_status transcribe_vad_stream_feed(struct transcribe_vad_session *session, const float *pcm, int frames);
-const float *transcribe_vad_probs(const struct transcribe_vad_session *session);
 transcribe_status transcribe_vad_get_result(const struct transcribe_vad_session *session, struct transcribe_vad_result *result);
 #endif

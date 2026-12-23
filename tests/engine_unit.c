@@ -17,7 +17,6 @@
 struct transcribe_session { int unused; };
 struct transcribe_model { int unused; };
 struct transcribe_vad_session { int unused; };
-enum { SECOND = 16000, LONG = 79 * SECOND };
 static struct transcribe_session asr;
 static struct transcribe_model model;
 static struct transcribe_vad_session vad;
@@ -27,10 +26,7 @@ static int model_freed, vad_freed, asr_freed;
 static const float *recording;
 static size_t recording_frames;
 static struct { size_t start, frames; } pieces[8];
-static int only_loud_is_speech, loud, stream_frames;
-static size_t fed;
-static float probabilities[LONG / 512 + 1];
-static const char *reply;
+static int only_loud_is_speech, loud;
 static transcribe_abort_callback gate_abort;
 static void *gate_userdata;
 
@@ -41,8 +37,6 @@ static void reset(void)
     model_freed = vad_freed = asr_freed = 0;
     segments = 1;
     only_loud_is_speech = 0;
-    fed = 0;
-    reply = "thank you";
 }
 static int stop(void *unused) { (void)unused; return cancelled; }
 char *mika_asset_path(const char *relative)
@@ -98,41 +92,19 @@ void transcribe_set_abort_callback(struct transcribe_session *p, transcribe_abor
 }
 void transcribe_vad_params_init(struct transcribe_vad_params *p) { p->threshold = .5; p->min_speech_ms = 250; }
 void transcribe_vad_result_init(struct transcribe_vad_result *p) { memset(p, 0, sizeof(*p)); }
-static float speech_probability(float sample)
-{
-    if (!only_loud_is_speech) { return segments > 0 ? .9f : 0; }
-    return sample > .4f ? .9f : sample > .25f ? .3f : .05f;
-}
 transcribe_status transcribe_vad_run(struct transcribe_vad_session *p, const float *pcm, int frames, const struct transcribe_vad_params *params)
 {
     assert(p == &vad && params->min_speech_ms == 0 && (params->threshold == .5 || params->threshold == .2));
     assert(pcm >= recording && pcm + frames <= recording + recording_frames);
-    loud = stream_frames = 0;
-    for (int i = 0; i < frames; ++i) { loud |= speech_probability(pcm[i]) >= (float)params->threshold; }
+    loud = 0;
+    for (int i = 0; i < frames; ++i) { loud |= pcm[i] > (params->threshold < .5 ? .25f : .4f); }
     ++vad_runs;
     if (cancel_in_vad) { cancelled = 1; assert(gate_abort(gate_userdata)); return TRANSCRIBE_ERR_ABORTED; }
     return fail_stage == 8 ? TRANSCRIBE_ERR_INVALID_ARG : TRANSCRIBE_OK;
 }
-transcribe_status transcribe_vad_stream_feed(struct transcribe_vad_session *p, const float *pcm, int frames)
-{
-    /* Every sample once, in order, in whole Silero frames. */
-    assert(p == &vad && pcm == recording + fed && frames > 0 && frames % 512 == 0);
-    fed += (size_t)frames;
-    stream_frames = frames / 512;
-    for (int i = 0; i < stream_frames; ++i) {
-        probabilities[i] = 0;
-        for (int j = 0; j < 512; ++j) {
-            float probability = speech_probability(pcm[i * 512 + j]);
-            if (probability > probabilities[i]) { probabilities[i] = probability; }
-        }
-    }
-    if (cancel_in_vad) { cancelled = 1; return TRANSCRIBE_ERR_ABORTED; }
-    return fail_stage == 8 ? TRANSCRIBE_ERR_INVALID_ARG : TRANSCRIBE_OK;
-}
-const float *transcribe_vad_probs(const struct transcribe_vad_session *p) { assert(p == &vad); return probabilities; }
 transcribe_status transcribe_vad_get_result(const struct transcribe_vad_session *p, struct transcribe_vad_result *out)
 {
-    assert(p == &vad); out->n_segments = only_loud_is_speech && !loud ? 0 : segments; out->n_probs = malformed ? 0 : stream_frames ? stream_frames : 4;
+    assert(p == &vad); out->n_segments = only_loud_is_speech && !loud ? 0 : segments; out->n_probs = malformed ? 0 : 4;
     if (cancel_after_result) { cancelled = 1; }
     return fail_stage == 9 ? TRANSCRIBE_ERR_INVALID_ARG : TRANSCRIBE_OK;
 }
@@ -146,7 +118,7 @@ transcribe_status transcribe_run(struct transcribe_session *p, const float *pcm,
     return fail_stage == 10 ? TRANSCRIBE_ERR_INVALID_ARG :
            fail_stage == 11 ? TRANSCRIBE_ERR_OUTPUT_TRUNCATED : TRANSCRIBE_OK;
 }
-const char *transcribe_full_text(struct transcribe_session *p) { assert(p == &asr); return reply; }
+const char *transcribe_full_text(struct transcribe_session *p) { assert(p == &asr); return "thank you"; }
 static MikaEngine *opened(void)
 {
     MikaEngine *engine = NULL;
@@ -162,6 +134,7 @@ static void closed(MikaEngine *engine)
 
 /* One second short of 80 with a quiet tenth at 33 and 63.2 seconds. The second piece
    would start at 33 s, so its own search covers 63 to 68 s. */
+enum { SECOND = 16000, LONG = 79 * SECOND };
 static void check_long_recording(float *pcm)
 {
     for (size_t i = 0; i < LONG; ++i) { pcm[i] = .5f; }
@@ -171,13 +144,13 @@ static void check_long_recording(float *pcm)
     char *text = NULL;
     /* Growing input makes the same cuts, no earlier than the audio allows. */
     for (int growing = 0; growing < 2; ++growing) {
-        MikaEngine *engine = opened(); only_loud_is_speech = 1;
+        MikaEngine *engine = opened();
         for (size_t frames = 0; growing && frames < LONG; frames += 777) {
             assert(mika_engine_advance(engine, pcm, frames) == 0);
             assert(asr_runs == (frames > 35 * SECOND) + (frames > 68 * SECOND));
         }
         assert(mika_engine_finish(engine, pcm, LONG, &text) == 0);
-        assert(strcmp(text, "thank you thank you thank you") == 0 && asr_runs == 3 && vad_runs == !growing);
+        assert(strcmp(text, "thank you thank you thank you") == 0 && asr_runs == 3 && vad_runs == 1);
         assert(pieces[0].start == 0 && pieces[0].frames == 33 * SECOND);
         assert(pieces[1].start == 33 * SECOND && pieces[1].frames == 30 * SECOND + 3200);
         assert(pieces[2].start == 63 * SECOND + 3200 && pieces[2].frames == LONG - pieces[2].start);
@@ -193,8 +166,7 @@ static void check_long_recording(float *pcm)
     for (int growing = 0; growing < 2; ++growing) {
         engine = opened(); only_loud_is_speech = 1;
         if (growing) { assert(mika_engine_advance(engine, pcm, 36 * SECOND) == 0 && asr_runs == 1); }
-        /* While recording, the detector has heard the speech from 33 seconds on. */
-        assert(mika_engine_timings(engine).speech_admitted == growing);
+        assert(!mika_engine_timings(engine).speech_admitted);
         assert(mika_engine_finish(engine, pcm, LONG, &text) == 0 && asr_runs == 3);
         assert(strcmp(text, "thank you thank you thank you") == 0);
         closed(engine);
@@ -214,6 +186,15 @@ static void check_long_recording(float *pcm)
         assert(pieces[0].frames == 33 * SECOND && pieces[1 + speech].start == 63 * SECOND);
         closed(engine);
     }
+    /* Short noise after the last word is dropped, unless it may be speech. Longer audio
+       could be speech that is too quiet for the detector. */
+    for (int kind = 0; kind < 3; ++kind) {
+        size_t frames = (kind == 2 ? 39 : 36) * SECOND;
+        for (size_t i = 0; i < frames; ++i) { pcm[i] = i < 33 * SECOND ? .5f : kind == 1 ? .3f : .1f; }
+        engine = opened(); only_loud_is_speech = 1;
+        assert(mika_engine_finish(engine, pcm, frames, &text) == 0 && asr_runs == (kind ? 2 : 1));
+        closed(engine);
+    }
     /* Equally quiet everywhere: the earliest cut wins. */
     for (size_t i = 0; i < LONG; ++i) { pcm[i] = 0; }
     engine = opened();
@@ -224,94 +205,6 @@ static void check_long_recording(float *pcm)
     fail_stage = 0; cancelled = 1;
     assert(mika_engine_finish(engine, pcm, LONG, &text) == 130 && !text && asr_runs == 2);
     closed(engine);
-}
-
-static void fill(float *pcm, double from, double to, float level)
-{
-    for (size_t i = (size_t)(from * SECOND); i < (size_t)(to * SECOND); ++i) { pcm[i] = level; }
-}
-
-/* Dictate the first part of the recording in 50 ms steps. */
-static MikaEngine *dictated(const float *pcm, double seconds, const char *answer)
-{
-    MikaEngine *engine = opened();
-    only_loud_is_speech = 1;
-    reply = answer;
-    for (size_t frames = 0; frames <= (size_t)(seconds * SECOND); frames += 800) {
-        assert(mika_engine_advance(engine, pcm, frames) == 0);
-    }
-    return engine;
-}
-static void finished(MikaEngine *engine, const float *pcm, double seconds, int runs, const char *expected)
-{
-    char *text = NULL;
-    assert(mika_engine_finish(engine, pcm, (size_t)(seconds * SECOND), &text) == 0);
-    assert(asr_runs == runs && strcmp(text, expected) == 0);
-    closed(engine);
-}
-
-/* Levels: .5 is speech, .3 may be speech, .1 is noise. */
-static void check_pauses(float *pcm)
-{
-    enum { QUARTER = SECOND / 4 };
-    /* 6.4 and 16 seconds are whole Silero frames, so the expected cuts are exact. */
-    fill(pcm, 0, 79, .1f);
-    fill(pcm, 0, 6.4, .5f);
-    recording = pcm;
-    recording_frames = LONG;
-    closed(dictated(pcm, 6.85, "Thank you."));
-    assert(asr_runs == 0); /* Not a pause yet. */
-    MikaEngine *engine = dictated(pcm, 8, "Thank you.");
-    assert(asr_runs == 1 && pieces[0].start == 0 && pieces[0].frames == 64 * SECOND / 10 + QUARTER);
-    finished(engine, pcm, 8, 1, "Thank you."); /* Enter finds the text ready. */
-    /* A few more words, even uncertain ones, are never lost. */
-    for (int sure = 0; sure < 2; ++sure) {
-        fill(pcm, 8, 8.1, sure ? .5f : .3f);
-        engine = dictated(pcm, 9, "Thank you.");
-        assert(asr_runs == 1); /* Too little to redo the draft. */
-        finished(engine, pcm, 9, 2, "Thank you.");
-        assert(pieces[1].start == 0 && pieces[1].frames == 9 * SECOND);
-    }
-    fill(pcm, 8, 9.6, .5f);
-    engine = dictated(pcm, 11, "Thank you.");
-    assert(asr_runs == 2 && pieces[1].start == 0 && pieces[1].frames == 96 * SECOND / 10 + QUARTER);
-    finished(engine, pcm, 11, 2, "Thank you.");
-    /* A long enough piece ends in a pause, but only after a sentence. */
-    fill(pcm, 0, 16, .5f);
-    fill(pcm, 16, 79, .1f);
-    fill(pcm, 17, 22.4, .5f);
-    static const char *const unfinished[] = {"thank you", "Thank you...", ".", ""};
-    for (size_t i = 0; i < sizeof(unfinished) / sizeof(*unfinished); ++i) {
-        engine = dictated(pcm, 24, unfinished[i]);
-        assert(asr_runs == 2 && pieces[1].start == 0);
-        closed(engine);
-    }
-    engine = dictated(pcm, 24, "Thank you?");
-    assert(asr_runs == 2 && pieces[0].frames == 16 * SECOND + QUARTER);
-    assert(pieces[1].start == pieces[0].frames && pieces[1].frames == 64 * SECOND / 10);
-    finished(engine, pcm, 24, 2, "Thank you? Thank you?");
-    /* Short noise after the last word is dropped. Longer audio could be speech that is
-       too quiet for the detector. */
-    fill(pcm, 17, 22.4, .1f);
-    finished(dictated(pcm, 20, "Thank you."), pcm, 20, 1, "Thank you.");
-    finished(dictated(pcm, 23, "Thank you."), pcm, 23, 2, "Thank you. Thank you.");
-    fill(pcm, 0, 33, .5f);
-    engine = opened(); only_loud_is_speech = 1;
-    finished(engine, pcm, 36, 1, "thank you");
-    /* Nothing is drafted before certain speech. */
-    fill(pcm, 0, 6, .3f);
-    fill(pcm, 6, 33, .1f);
-    closed(dictated(pcm, 8, "Thank you."));
-    assert(asr_runs == 0);
-    for (int kind = 0; kind < 4; ++kind) {
-        engine = opened();
-        if (kind == 0) { fail_stage = 8; }
-        if (kind == 1) { fail_stage = 9; }
-        if (kind == 2) { malformed = 1; }
-        if (kind == 3) { cancel_in_vad = 1; }
-        assert(mika_engine_advance(engine, pcm, SECOND) == (kind == 3 ? 130 : 1) && asr_runs == 0);
-        closed(engine);
-    }
 }
 
 int main(void)
@@ -365,8 +258,7 @@ int main(void)
     float *samples = malloc(LONG * sizeof(*samples));
     assert(samples);
     check_long_recording(samples);
-    check_pauses(samples);
     free(samples);
-    puts("PASS: speech admission, silent pieces, cuts, drafts in pauses, failure cleanup, no-speech, cancellation and original PCM");
+    puts("PASS: speech admission, silent pieces, stable cuts while recording, failure cleanup, no-speech, cancellation and original PCM");
     return 0;
 }

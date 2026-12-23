@@ -45,7 +45,7 @@ int mika_audio_file_load(const char *path, float **samples, size_t *frames)
     fclose(file);
     if (getenv("MIKA_FIXTURE_FILE_TOO_LONG")) {
         mika_status_clear();
-        fputs("mika: the audio file is longer than the 5-minute limit.\n", stderr);
+        fputs("mika: the audio file is longer than the 60-minute limit.\n", stderr);
         return 1;
     }
     *samples = calloc(16000, sizeof(**samples));

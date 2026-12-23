@@ -41,8 +41,8 @@ def main():
     parser.add_argument('--durations', type=int, nargs='+', default=[10, 60, 300])
     parser.add_argument('--cache-modes', choices=('warm', 'evict'), nargs='+', default=['warm'])
     args = parser.parse_args()
-    if not 1 <= args.runs <= 20 or any(not 1 <= value <= 300 for value in args.durations):
-        parser.error('Use 1–20 runs and durations between 1 and 300 seconds')
+    if not 1 <= args.runs <= 20 or any(not 1 <= value <= 3600 for value in args.durations):
+        parser.error('Use 1–20 runs and durations between 1 and 3600 seconds')
     report = {'scope': __doc__, 'environment': environment(),
               'source_sha256': hashlib.sha256(args.sample.read_bytes()).hexdigest(), 'measurements': {}}
     with tempfile.TemporaryDirectory(prefix='mika-public-durations-') as scratch:

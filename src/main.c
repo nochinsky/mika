@@ -23,7 +23,7 @@ static void help(void)
            MIKA_MAX_SECONDS / 60u);
     fputs("At the limit Mika stops recording and transcribes automatically.\n\n"
           "Give a WAV, FLAC or MP3 FILE to transcribe it instead of recording.\n"
-          "Files longer than 5 minutes are rejected. Once the model is downloaded,\n"
+          "Files over the same limit are rejected. Once the model is downloaded,\n"
           "files can be transcribed without an interactive terminal (scripts, cron).\n"
           "Use 'mika -- FILE' for a file name that starts with '-'.\n\n"
           "The first run asks permission to download the fixed " MIKA_MODEL_SIZE_TEXT " English model.\n"

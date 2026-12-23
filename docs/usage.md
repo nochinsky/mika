@@ -50,15 +50,17 @@ For a shell installer, put the variable before `bash`, as in
 
 See the [quick start](../README.md) for controls and the recording limit. Mika
 needs a terminal for keypresses, including when stdout is redirected. Pauses
-leave recording active. Cancellation during model loading or inference may take
+leave recording active. Mika prints everything at the end and never saves the
+recording, so for something you cannot repeat, record a file and transcribe that.
+Cancellation during model loading or inference may take
 a moment to finish. SSH sessions use the remote machine's audio inputs.
 
 ## Transcribing audio files
 
 Pass a file instead of speaking: `mika talk.wav > talk.txt`. Mika reads WAV,
 FLAC, and MP3, and converts any sample rate or channel count to the 16 kHz
-mono audio it transcribes. Files longer than five minutes are rejected rather
-than cut short. Other formats, such as M4A or Ogg, need converting first, for
+mono audio it transcribes. Files longer than an hour are rejected rather
+than cut short, and an hour can take a few minutes to transcribe. Other formats, such as M4A or Ogg, need converting first, for
 example with `ffmpeg -i memo.m4a memo.wav`.
 
 File mode never opens the microphone. It works without an interactive terminal,

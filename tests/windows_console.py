@@ -63,7 +63,7 @@ try:
                         raise AssertionError(f'No listening status: {screen()!r}')
                     time.sleep(0.02)
                 assert 'Enter: finish | Esc: cancel' in screen(), screen()
-                assert '/ 05:00' in screen(), screen()
+                assert '/ 60:00' in screen(), screen()
                 def send(value):
                     event = Record(1, Event(key=Key(True, 1, ord(value), 0, value, 0)))
                     count = W.DWORD()

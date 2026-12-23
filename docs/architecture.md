@@ -13,9 +13,9 @@ Mika captures one recording, prints one transcript, and exits. The
    speech detector. Missing or damaged detector data stops dictation. Silero uses
    one thread, a 0.5 threshold, and no minimum speech duration.
 3. `audio.c` and `pcm.c` capture mono 16 kHz float PCM from the default input,
-   keeping up to five minutes in memory. With a file argument, `audio_file.c`
+   keeping up to an hour in memory (230 MB, used as it fills). With a file argument, `audio_file.c`
    instead decodes WAV, FLAC, or MP3 to the same format before the model is
-   loaded, and rejects files over five minutes. File mode needs no terminal,
+   loaded, and rejects files over an hour. File mode needs no terminal,
    but the model download still needs terminal consent. The verified model file is memory-mapped, not copied, and must not be rewritten
    while Mika runs. Downloads publish a new file by atomic rename, so an open
    model is never changed in place.

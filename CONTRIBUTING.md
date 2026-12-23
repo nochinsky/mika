@@ -98,6 +98,10 @@ and publishes all six assets. The option defaults to false; ordinary manual
 runs remain validation-only. Existing tags must already point to that exact
 commit and are never moved. No local Git credentials are required for this route.
 
+GitHub cancels the Mac job if no Mac is free within 15 minutes. `retry-mac.yml` then
+starts it again, up to 12 times, and the release continues once it passes. To stop
+that, cancel the run.
+
 Mac remains experimental pending [hardware acceptance](docs/macos.md#validation-status).
 Ad-hoc CI signing is not Developer ID signing or notarization. Dependency/model
 updates must pin identities, preserve licenses and modification notices, and review

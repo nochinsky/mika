@@ -24,7 +24,8 @@ static inline void mika_atomic_set(MikaAtomic *value, unsigned number)
 #endif
 
 #define MIKA_SAMPLE_RATE 16000u
-#define MIKA_MAX_SECONDS 300u
+/* A guard against forgotten recordings. An hour takes 230 MB, used as it fills. */
+#define MIKA_MAX_SECONDS 3600u
 #define MIKA_MAX_FRAMES (MIKA_SAMPLE_RATE * MIKA_MAX_SECONDS)
 
 typedef struct {

@@ -27,11 +27,11 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",mo
 <text x="22" y="66" class="cmd" style="animation-name:f2"><tspan class="p">$</tspan> mik</text>
 <text x="22" y="66" class="cmd fin" style="animation-name:f3"><tspan class="p">$</tspan> mika</text>
 <text x="22" y="92" class="status" style="animation-name:f4">Starting...</text>
-<text x="22" y="92" class="status" style="animation-name:f5">Listening 00:00 / 05:00   Enter: finish | Esc: cancel</text>
-<text x="22" y="92" class="status" style="animation-name:f6">Listening 00:01 / 05:00   Enter: finish | Esc: cancel</text>
-<text x="22" y="92" class="status" style="animation-name:f7">Listening 00:02 / 05:00   Enter: finish | Esc: cancel</text>
-<text x="22" y="92" class="status" style="animation-name:f8">Listening 00:03 / 05:00   Enter: finish | Esc: cancel</text>
-<text x="22" y="92" class="status" style="animation-name:f9">Listening 00:04 / 05:00   Enter: finish | Esc: cancel</text>
+<text x="22" y="92" class="status" style="animation-name:f5">Listening 00:00 / 60:00   Enter: finish | Esc: cancel</text>
+<text x="22" y="92" class="status" style="animation-name:f6">Listening 00:01 / 60:00   Enter: finish | Esc: cancel</text>
+<text x="22" y="92" class="status" style="animation-name:f7">Listening 00:02 / 60:00   Enter: finish | Esc: cancel</text>
+<text x="22" y="92" class="status" style="animation-name:f8">Listening 00:03 / 60:00   Enter: finish | Esc: cancel</text>
+<text x="22" y="92" class="status" style="animation-name:f9">Listening 00:04 / 60:00   Enter: finish | Esc: cancel</text>
 <text x="22" y="92" class="status" style="animation-name:f10">Transcribing...</text>
 <text x="22" y="92" class="out fin" style="animation-name:f12">Please review the changes before merging.</text>
 <text x="22" y="118" class="cmd fin" style="animation-name:f13"><tspan class="p">$</tspan> </text>

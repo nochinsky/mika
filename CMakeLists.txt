@@ -167,10 +167,6 @@ if(BUILD_TESTING)
     add_test(NAME audio-file-unit COMMAND mika-audio-file-unit "${CMAKE_CURRENT_BINARY_DIR}/test-data/audio-file")
     set_tests_properties(audio-file-unit PROPERTIES TIMEOUT 30)
 
-    add_executable(mika-audio-devices tests/audio_devices.c)
-    target_link_libraries(mika-audio-devices PRIVATE mika_miniaudio)
-    mika_warnings(mika-audio-devices)
-
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(NOT Python3_Interpreter_FOUND)
         message(STATUS "Python 3.12+ not found: only the C unit tests will run")

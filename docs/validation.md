@@ -1,7 +1,6 @@
 # Testing and measurement
 
-Report software checks, file benchmarks, microphone startup, and natural
-dictation separately. Each measures a different part of Mika.
+Report software checks, file benchmarks, and natural dictation separately. Each measures a different part of Mika.
 
 ## Fast model-free checks
 
@@ -71,6 +70,7 @@ The audio is downloaded from the pinned upstream archive and is not
 redistributed.
 
 ```sh
+model="$HOME/.local/share/mika/models/cohere-transcribe-2.0-nano-Q4_K_M.gguf"
 python3 scripts/fetch_accuracy_audio.py --cache .accuracy-cache --output build/accuracy
 python3 scripts/evaluate_spoken.py --probe build/bin/mika-inference-test \
   --model "$model" --manifest build/accuracy/manifest.json --output build/accuracy-report.json
@@ -102,45 +102,21 @@ collector below covers.
 
 ## File latency and memory
 
-Example using an existing Linux model cache:
-
 ```sh
-model="$HOME/.local/share/mika/models/cohere-transcribe-2.0-nano-Q4_K_M.gguf"
-python3 scripts/benchmark_durations.py --probe build/bin/mika-inference-test \
-  --model "$model" --sample build/_deps/transcribe-src/samples/jfk.wav \
-  --runs 5 --durations 10 60 300 --cache-modes warm evict \
-  --output build/durations-report.json
+python3 scripts/benchmark_pipeline.py --probe build/bin/mika-inference-test \
+  --model "$model" --sample build/_deps/transcribe-src/samples/jfk.wav --runs 5 \
+  --output build/pipeline-report.json
 ```
 
-Fresh raw and default processes receive exact-length **repeated public audio**.
-Timing spans verification through teardown, excluding terminal and microphone
-work. Peak RSS is whole-process, normalized to KiB across platforms. Reports
-omit transcripts.
+Every run is a fresh process, once with `--raw` and once without. Timing spans
+verification through teardown, excluding terminal and microphone work. Peak RSS is
+whole-process, normalized to KiB across platforms. Reports omit transcripts.
 
-`warm` uses ordinary filesystem caches. POSIX `evict` requests file-local
+`--cache-mode warm` uses ordinary filesystem caches. POSIX `evict` requests file-local
 `POSIX_FADV_DONTNEED`, so shared pages and metadata can stay cached. This mode
 is unavailable on Windows. Record power policy, background load, and run order.
 
 The probe emits `speech_gate_ms`, `asr_ms`, and `speech_admitted` on stderr.
-`benchmark_pipeline.py` measures one file with the same run and cache options.
-See [dated Linux results](laptop-validation.md) for the pipeline used up to v0.4.0.
-
-## Microphone startup — Linux, explicit opt-in
-
-```sh
-python3 scripts/benchmark_microphone.py --binary build/bin/mika \
-  --allow-microphone --runs 5 --listen-seconds 1.2 \
-  --output build/microphone-report.json
-```
-
-The probe observes frame delivery through a private PTY, then sends Esc and
-checks exit 130, empty stdout, and terminal restoration. It records timings and
-child peak RSS via `wait4`. Audio and transcripts stay out of the report.
-
-The model must already exist; first-download consent is declined. Limits are ten
-runs and five seconds post-Listening per run, with process timeouts. Optional
-`--cache-mode evict --model "$model"` requests file-local cache eviction; this is
-not a runtime model override.
 
 ## Natural dictation — separate saved-audio consent
 

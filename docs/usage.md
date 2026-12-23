@@ -36,7 +36,7 @@ before downloading it. Do this before relying on scripts or scheduled jobs.
 
 | Variable | Use |
 | --- | --- |
-| `MIKA_VERSION` | Install a specific release, such as `v0.6.0`. |
+| `MIKA_VERSION` | Install a specific release, such as `v0.7.0`. |
 | `MIKA_REINSTALL=1` | Repair an existing installation without downloading the speech model again. |
 | `MIKA_ARCHIVE_PATH` | Install from a local archive with its adjacent `.sha256` file. |
 

@@ -1,27 +1,30 @@
-## Mika v0.6.0 — less waiting after Enter
+## Mika v0.7.0 — transcribes while you speak, for up to an hour
 
-Mika now transcribes finished parts of a long dictation while you are still
-speaking. After Enter only the last part is left.
+Mika now transcribes in your pauses. When you press Enter, the text is often ready.
 
-| Time from Enter to the transcript | v0.5.0 | v0.6.0 |
+| Time from Enter to the transcript | v0.6.0 | v0.7.0 |
 | --- | ---: | ---: |
-| 11 seconds of speech | 0.6 s | 0.7 s |
-| 1 minute | 3.3 s | 1.6 s |
-| 2 minutes | 6.7 s | 1.4 s |
+| 5 to 10 seconds of speech | 0.5 s | 0.1 s |
+| 42 to 52 seconds | 1.0 s | 0.3 s |
 
-Medians of two or three runs on a 4-core Linux machine with a virtual microphone. The
-wait depends on the length of the last part, which can be up to 35 seconds of speech.
+Medians of five and three recordings on a 4-core Linux machine with a virtual microphone,
+pressing Enter one second after the last word. If you press it at once, or speak without
+pauses, the gain is smaller.
 
-### Fixes
+### Also new
 
-- **No invented text on muted audio.** When a muted microphone sent complete silence
-  for a long stretch, v0.5.0 could repeat a sentence nobody said. Muted parts are now
-  skipped.
+- **Up to one hour instead of five minutes**, for dictation and for audio files.
+- **No invented word at the end.** In recordings over 35 seconds, a moment of background
+  noise after the last word could rarely become a word nobody said, such as "Okay." It is
+  now dropped.
 
 ### Good to know
 
-- The transcripts are otherwise the same as in v0.5.0.
-- Cancelling a long dictation with Esc can take about a second.
+- Dictation uses more CPU while you speak, about 0.4 of one core instead of 0.25.
+- The text is as accurate as before, but dictating something and transcribing a file of
+  it can now differ in a few words.
+- Mika never saves a recording. If something goes wrong during a long dictation, it is
+  gone. Record a file first if you cannot repeat it.
 
 ### Update
 
@@ -45,13 +48,13 @@ curl -fsSL https://raw.githubusercontent.com/nochinsky/mika/main/install.sh | ba
 curl -fsSL https://raw.githubusercontent.com/nochinsky/mika/main/install-macos.sh | bash
 ```
 
-The speech model is the same as in v0.5.0, so there is nothing new to download. If you
+The speech model is the same as in v0.5.0 and v0.6.0, so there is nothing new to download. If you
 are updating from v0.4.0 or earlier, run `mika` once in a terminal first: it asks to
 download the 335 MB model, and without a terminal it cannot ask and exits 1. Check the
-update with `mika --version`, which should print `mika 0.6.0`.
+update with `mika --version`, which should print `mika 0.7.0`.
 
 Recognition can still mishear names, numbers and negations; review important
 output. Mac support remains experimental, and binaries remain ad-hoc signed
 rather than Developer ID-signed/notarized. See the
-[Mac guide](https://github.com/nochinsky/mika/blob/v0.6.0/docs/macos.md) for security
+[Mac guide](https://github.com/nochinsky/mika/blob/v0.7.0/docs/macos.md) for security
 approval and hardware acceptance limits.

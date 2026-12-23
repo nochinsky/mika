@@ -27,11 +27,11 @@ Mika captures one recording, prints one transcript, and exits. The
 5. Nothing is printed unless Silero detects speech in the recording. A piece that is
    mostly digital silence, such as from a muted microphone, also needs speech of its
    own, because the model invents text for silence. All other pieces reach the speech
-   model verbatim, even if they are too quiet for Silero. It writes text one token at a time,
-   greedily, with punctuation and capitals included. A piece that reaches the model's
-   output limit is cut short: Mika prints the text it has and warns on stderr that the
-   transcript may be incomplete. Empty recognition and rejected non-speech return
-   exit 3. An admission error returns 1.
+   model verbatim, even if they are too quiet for Silero. The model writes text one
+   token at a time, greedily, with punctuation and capitals included. A piece that
+   reaches its output limit is cut short: Mika prints the text it has and warns on
+   stderr that the transcript may be incomplete. Empty recognition and rejected
+   non-speech return exit 3. An admission error returns 1.
 6. With `--raw`, `raw_text.c` lowercases ASCII letters and drops punctuation at
    word edges. Characters inside a word, such as `don't` or `3.14`, stay.
 7. Cleanup frees sessions before borrowed models and restores the terminal.

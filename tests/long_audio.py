@@ -3,6 +3,7 @@
 This checks duration handling and speech near the end, not dictation accuracy.
 No microphone, network request, or private recording is used.
 """
+import array
 from pathlib import Path
 import re
 import subprocess
@@ -61,3 +62,18 @@ with tempfile.TemporaryDirectory(prefix='mika public long-audio test ') as direc
         heard = words(result.stdout)
         assert heard[-7:] == words('what you can do for your country') and len(heard) < 30, result.stdout
         print(f'PASS: 45 muted seconds {name} speech add no words')
+    # The model still understands speech that is too quiet for the speech detector, so
+    # it must not disappear when it follows louder speech.
+    faint = array.array('h', (round(value * 0.002) for value in array.array('h', speech))).tobytes()
+    alone, after_loud = Path(directory) / 'faint.wav', Path(directory) / 'loud-then-faint.wav'
+    for path, frames in ((alone, faint), (after_loud, speech * 3 + faint * 3)):
+        with wave.open(str(path), 'wb') as writer:
+            writer.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+            writer.writeframes(frames)
+    result = subprocess.run([probe, model, str(alone)], capture_output=True, timeout=120)
+    assert result.returncode == 3, 'the quiet sample must be too quiet for the detector'
+    result = subprocess.run([probe, model, str(after_loud), '--raw'], capture_output=True, text=True,
+                            encoding='utf-8', errors='strict', timeout=120)
+    assert result.returncode == 0, result.stderr
+    assert ' '.join(words(result.stdout)).count('what you can do for your country') == 6, result.stdout
+    print('PASS: very quiet speech after louder speech is transcribed')

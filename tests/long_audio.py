@@ -48,3 +48,16 @@ with tempfile.TemporaryDirectory(prefix='mika public long-audio test ') as direc
     assert formatted.stdout.count('.') > 10, formatted.stdout
     print(formatted.stderr.strip())
     print('PASS: same 300-second audio with punctuation; raw and default words match')
+    # A muted microphone sends exact zeros, which the model answers with invented text.
+    # These lengths leave at least one piece of the recording completely silent.
+    for name, before, after in (('before', 45, 0), ('after', 0, 45)):
+        muted = Path(directory) / f'muted-{name}.wav'
+        with wave.open(str(muted), 'wb') as writer:
+            writer.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
+            writer.writeframes(bytes(before * 32000) + speech + bytes(after * 32000))
+        result = subprocess.run([probe, model, str(muted), '--raw'], capture_output=True, text=True,
+                                encoding='utf-8', errors='strict', timeout=120)
+        assert result.returncode == 0, result.stderr
+        heard = words(result.stdout)
+        assert heard[-7:] == words('what you can do for your country') and len(heard) < 30, result.stdout
+        print(f'PASS: 45 muted seconds {name} speech add no words')

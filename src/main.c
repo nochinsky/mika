@@ -38,32 +38,60 @@ static void help(void)
     if (directory) { printf("Model directory: %s\n", directory); free(directory); }
 }
 
-/* Preserve why work stopped: terminal failure is not user cancellation. */
-struct Cancellation { MikaTerminal *terminal; int result; };
-
-static int cancel_requested(void *userdata)
+/* 0 to go on, 130 for Esc, Ctrl+C or a signal, 1 for a lost terminal. */
+static int stop_requested(MikaTerminal *terminal)
 {
-    struct Cancellation *cancel = userdata;
-    if (mika_cancelled()) { cancel->result = 130; }
-    /* Also consume keys queued while loading or doing synchronous inference. */
-    if (!cancel->result && cancel->terminal) { cancel->result = mika_terminal_poll_cancel(cancel->terminal); }
-    return cancel->result != 0;
+    int stop = mika_cancelled() ? 130 : terminal ? mika_terminal_poll_cancel(terminal) : 0;
+    if (stop == 1) { mika_error("lost the controlling terminal."); }
+    return stop;
+}
+
+/* The transcription thread. The main thread keeps the terminal and the microphone,
+ * so the timer, Enter and Esc respond while finished parts are transcribed. */
+struct Transcription {
+    MikaEngine *engine;
+    MikaAudio *audio; /* NULL for a file. */
+    const float *samples;
+    size_t frames;    /* Complete length, set before recorded. */
+    char *text;
+    int result;       /* Read only after finished or join. */
+    MikaAtomic recorded, cancelled, finished;
+};
+
+static int transcription_cancelled(void *userdata)
+{
+    struct Transcription *work = userdata;
+    return mika_cancelled() || mika_atomic_get(&work->cancelled);
+}
+
+static void transcribe(void *userdata)
+{
+    struct Transcription *work = userdata;
+    int result = 0;
+    while (!result && !mika_atomic_get(&work->recorded)) {
+        result = transcription_cancelled(work) ? 130 :
+                 mika_engine_advance(work->engine, work->samples, mika_audio_frames(work->audio));
+        if (!result) { mika_sleep(50); }
+    }
+    if (!result) { result = mika_engine_finish(work->engine, work->samples, work->frames, &work->text); }
+    work->result = result;
+    mika_atomic_set(&work->finished, 1);
 }
 
 /* Capture is already running. The caller stops it before consuming final PCM. */
-static int record_until_finished(MikaAudio *audio, struct Cancellation *cancel, int *limit_reached)
+static int record_until_finished(struct Transcription *work, MikaTerminal *terminal, int *limit_reached)
 {
-    *limit_reached = 0;
     double last_audio = mika_now();
     size_t previous_frames = 0;
     unsigned previous_second = UINT32_MAX;
     for (;;) {
         if (mika_cancelled()) { return 130; }
-        if (mika_audio_failed(audio)) {
+        if (mika_atomic_get(&work->finished)) { return work->result; }
+        if (mika_audio_failed(work->audio)) {
             mika_error("microphone capture stopped unexpectedly.");
             return 1;
         }
-        size_t frames = mika_audio_frames(audio);
+        size_t frames = mika_audio_frames(work->audio);
         unsigned seconds = (unsigned)(frames / MIKA_SAMPLE_RATE);
         if (seconds != previous_second) {
             char status[96];
@@ -78,10 +106,13 @@ static int record_until_finished(MikaAudio *audio, struct Cancellation *cancel, 
             return 1;
         }
         if (frames >= MIKA_MAX_FRAMES) { *limit_reached = 1; return 0; }
-        int key = mika_terminal_key(cancel->terminal, 100);
+        int key = mika_terminal_key(terminal, 100);
         if (key == '\n') { return 0; }
         if (key == 27 || key == 3) { return 130; }
-        if (key == MIKA_KEY_ERROR) { cancel->result = 1; return 1; }
+        if (key == MIKA_KEY_ERROR) {
+            mika_error("lost the controlling terminal.");
+            return 1;
+        }
     }
 }
 
@@ -117,90 +148,89 @@ int main(int argc, char **argv)
                    "      Redirecting stdout (mika > notes.txt) is supported.");
         return 1;
     }
-    struct Cancellation cancel = {terminal, 0};
-    MikaEngine *engine = NULL;
-    MikaAudio *audio = NULL;
+    struct Transcription work = {0};
+    MikaThread *thread = NULL;
     float *file_samples = NULL;
-    const float *samples = NULL;
-    size_t frames = 0;
     char *model_path = NULL;
-    const char *text = NULL;
-    char *raw_copy = NULL;
     int result = 1;
     int limit_reached = 0;
     if (terminal) { mika_terminal_discard_input(terminal); }
     if (file) {
         /* Reject unreadable files before asking to download or loading the model. */
         mika_status_show("Reading audio file...");
-        result = mika_audio_file_load(file, &file_samples, &frames);
+        result = mika_audio_file_load(file, &file_samples, &work.frames);
         if (result) { goto done; }
-        samples = file_samples;
+        work.samples = file_samples;
     }
     mika_status_show("Starting...");
     result = mika_model_ensure(terminal, &model_path);
+    if (!result) { result = stop_requested(terminal); }
     if (result) { goto done; }
-    if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
     mika_status_show("Starting...");
-    result = mika_engine_open(model_path, cancel_requested, &cancel, &engine);
+    mika_atomic_init(&work.recorded, file != NULL);
+    mika_atomic_init(&work.cancelled, 0);
+    mika_atomic_init(&work.finished, 0);
+    result = mika_engine_open(model_path, transcription_cancelled, &work, &work.engine);
+    if (!result) { result = stop_requested(terminal); }
     if (result) { goto done; }
-    if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
     if (!file) {
-        result = mika_audio_start(&audio);
+        result = mika_audio_start(&work.audio);
         if (result) { goto done; }
-        if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
-        result = record_until_finished(audio, &cancel, &limit_reached);
-        mika_audio_stop(audio);
-        if (result) { goto done; }
-        if (cancel_requested(&cancel)) { result = cancel.result; goto done; }
-        if (mika_audio_failed(audio)) {
+        work.samples = mika_audio_samples(work.audio);
+    }
+    thread = mika_thread_start(transcribe, &work);
+    if (!thread) {
+        mika_error("cannot start the transcription thread.");
+        result = 1;
+        goto done;
+    }
+    if (!file) {
+        result = record_until_finished(&work, terminal, &limit_reached);
+        mika_audio_stop(work.audio);
+        if (!result && mika_audio_failed(work.audio)) {
             mika_error("microphone capture failed; no transcript produced.");
             result = 1;
-            goto done;
         }
-        samples = mika_audio_samples(audio);
-        frames = mika_audio_frames(audio);
+        work.frames = mika_audio_frames(work.audio);
     }
-    if (limit_reached) {
-        char status[80];
-        snprintf(status, sizeof(status), "Transcribing (%u-minute limit reached)...", MIKA_MAX_SECONDS / 60u);
+    if (!result) {
+        char status[80] = "Transcribing...";
+        if (limit_reached) {
+            snprintf(status, sizeof(status), "Transcribing (%u-minute limit reached)...", MIKA_MAX_SECONDS / 60u);
+        }
         mika_status_show(status);
-    } else {
-        mika_status_show("Transcribing...");
-    }
-    result = mika_engine_run(engine, samples, frames, &text);
-    if (cancel_requested(&cancel)) { result = cancel.result; }
-    if (!result && raw && text) {
-        size_t bytes = strlen(text) + 1;
-        raw_copy = malloc(bytes);
-        if (!raw_copy) {
-            mika_error("not enough memory to prepare the transcript.");
-            result = 1;
-            goto done;
+        mika_atomic_set(&work.recorded, 1);
+        while (!result && !mika_atomic_get(&work.finished)) {
+            result = stop_requested(terminal);
+            mika_sleep(10);
         }
-        memcpy(raw_copy, text, bytes);
-        mika_raw_text(raw_copy);
-        text = raw_copy;
     }
+    if (result) {
+        /* The engine only notices between steps, which can take a second. */
+        if (result == 130) { mika_status_show("Cancelling..."); }
+        mika_atomic_set(&work.cancelled, 1);
+    }
+    mika_thread_join(thread);
+    if (!result) { result = stop_requested(terminal); }
+    if (!result) { result = work.result; }
+    if (!result && raw && work.text) { mika_raw_text(work.text); }
 done:
-    mika_audio_close(audio);
+    mika_audio_close(work.audio);
     free(file_samples);
     mika_status_clear();
     /* Restore the terminal before publishing output or final diagnostics. */
     mika_terminal_close(terminal);
     free(model_path);
     if (mika_cancelled()) { result = 130; }
-    else if (cancel.result) { result = cancel.result; }
-    if (result == 1 && cancel.result == 1) { mika_error("lost the controlling terminal."); }
     if (result == 130) { fputs("Cancelled.\n", stderr); }
-    if (!result && (!text || !text[strspn(text, " \t\r\n\v\f")])) { result = 3; }
+    if (!result && (!work.text || !work.text[strspn(work.text, " \t\r\n\v\f")])) { result = 3; }
     if (result == 3) { fputs("No speech recognized.\n", stderr); }
     if (!result) {
-        if (puts(text) == EOF || fflush(stdout) != 0) {
+        if (puts(work.text) == EOF || fflush(stdout) != 0) {
             mika_error("cannot write the transcript to stdout.");
             result = 1;
         }
     }
-    mika_engine_close(engine);
-    free(raw_copy);
+    mika_engine_close(work.engine);
     return result;
 }

@@ -6,9 +6,16 @@
 #include "transcribe.h"
 #include "transcribe/vad.h"
 
+#include <float.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+
+/* The speech model's own rule for long audio: pieces of up to 35 seconds, cut at the
+ * quietest tenth of a second in their last five. A cut depends only on earlier audio,
+ * so a piece can be transcribed while the rest is still being recorded. */
+enum { PIECE_FRAMES = 35 * 16000, SEARCH_FRAMES = 5 * 16000, WINDOW_FRAMES = 1600 };
 
 struct MikaEngine {
     struct transcribe_session *session;
@@ -17,6 +24,9 @@ struct MikaEngine {
     MikaCancelled cancelled;
     void *userdata;
     MikaEngineTimings timings;
+    size_t transcribed; /* Frames already turned into text. */
+    char *text;
+    int truncated;
 };
 
 static void engine_log(transcribe_log_level level, const char *message, void *userdata)
@@ -89,23 +99,39 @@ failed:
     return result;
 }
 
-int mika_engine_run(MikaEngine *engine, const float *pcm, size_t frames, const char **text)
+/* Length of the first piece, or 0 while later audio can still change it. */
+static size_t first_piece(const float *pcm, size_t frames)
 {
-    *text = NULL;
-    engine->timings = (MikaEngineTimings){0};
-    if (engine_abort(engine)) { return 130; }
-    if (!pcm || frames < 1600 || frames > INT_MAX) {
-        mika_error("recording must contain at least 0.1 seconds of audio.");
-        return 1;
+    if (frames <= PIECE_FRAMES) { return 0; }
+    size_t quietest = 0;
+    double least = DBL_MAX;
+    for (size_t start = PIECE_FRAMES - SEARCH_FRAMES; start < PIECE_FRAMES - WINDOW_FRAMES; start += WINDOW_FRAMES) {
+        double energy = 0.0;
+        for (size_t i = start; i < start + WINDOW_FRAMES; ++i) { energy += (double)pcm[i] * (double)pcm[i]; }
+        if (energy < least) { least = energy; quietest = start; }
     }
+    return quietest;
+}
+
+/* More than half of it would be exact zeros in a 16-bit recording. */
+static int mostly_silent(const float *pcm, size_t frames)
+{
+    size_t silent = 0;
+    for (size_t i = 0; i < frames; ++i) { silent += pcm[i] > -0x1p-16f && pcm[i] < 0x1p-16f; }
+    return silent > frames / 2;
+}
+
+/* *speech is set on success. Finding any admits the recording. */
+static int detect_speech(MikaEngine *engine, const float *pcm, size_t frames, int *speech)
+{
     struct transcribe_vad_params gate;
     transcribe_vad_params_init(&gate);
     /* Admission only: retain brief words, never trim/concatenate speech segments
-       or require speech to occupy a fraction of a longer recording. */
+       or require speech to occupy a fraction of a longer piece. */
     gate.min_speech_ms = 0;
     double started = mika_now();
     transcribe_status status = transcribe_vad_run(engine->vad, pcm, (int)frames, &gate);
-    engine->timings.speech_gate_ms = 1000.0 * (mika_now() - started);
+    engine->timings.speech_gate_ms += 1000.0 * (mika_now() - started);
     if (engine_abort(engine) || status == TRANSCRIBE_ERR_ABORTED) { return 130; }
     if (status != TRANSCRIBE_OK) { return engine_failure(status, "detect speech"); }
     struct transcribe_vad_result detected;
@@ -116,26 +142,84 @@ int mika_engine_run(MikaEngine *engine, const float *pcm, size_t frames, const c
         mika_error("invalid speech detection result; no transcript produced.");
         return 1;
     }
+    *speech = detected.n_segments > 0;
+    if (*speech) { engine->timings.speech_admitted = 1; }
+    return engine_abort(engine) ? 130 : 0;
+}
+
+static int append_text(MikaEngine *engine, const char *piece)
+{
+    if (!piece || !*piece) { return 0; }
+    size_t length = engine->text ? strlen(engine->text) : 0, added = strlen(piece);
+    char *text = realloc(engine->text, length + added + 2);
+    if (!text) {
+        mika_error("not enough memory for the transcript.");
+        return 1;
+    }
+    if (length) { text[length++] = ' '; }
+    memcpy(text + length, piece, added + 1);
+    engine->text = text;
+    return 0;
+}
+
+static int transcribe_piece(MikaEngine *engine, const float *pcm, size_t frames)
+{
     if (engine_abort(engine)) { return 130; }
-    if (!detected.n_segments) { return 3; }
-    engine->timings.speech_admitted = 1;
+    /* Given digital silence, such as from a muted microphone, the model invents text.
+       Skip nothing else: speech can be too quiet for the detector but not the model. */
+    int silent = mostly_silent(pcm, frames);
+    if (silent || !engine->timings.speech_admitted) {
+        int speech;
+        int result = detect_speech(engine, pcm, frames, &speech);
+        if (result || (silent && !speech)) { return result; }
+    }
     struct transcribe_run_params params;
     transcribe_run_params_init(&params);
     params.language = "en";
-    started = mika_now();
-    /* Preserve the original recording, including pauses and boundary consonants. */
-    status = transcribe_run(engine->session, pcm, (int)frames, &params);
-    engine->timings.inference_ms = 1000.0 * (mika_now() - started);
+    double started = mika_now();
+    /* Preserve the original piece, including pauses and boundary consonants. */
+    transcribe_status status = transcribe_run(engine->session, pcm, (int)frames, &params);
+    engine->timings.inference_ms += 1000.0 * (mika_now() - started);
     if (engine_abort(engine) || status == TRANSCRIBE_ERR_ABORTED) { return 130; }
-    if (status == TRANSCRIBE_ERR_OUTPUT_TRUNCATED) {
-        /* One part of the recording hit the output limit; the text of every part
-           is still available. Never lose a dictation, but never hide the gap. */
+    if (status == TRANSCRIBE_ERR_OUTPUT_TRUNCATED) { engine->truncated = 1; }
+    else if (status != TRANSCRIBE_OK) { return engine_failure(status, "transcribe recording"); }
+    return append_text(engine, transcribe_full_text(engine->session));
+}
+
+int mika_engine_advance(MikaEngine *engine, const float *pcm, size_t frames)
+{
+    size_t piece;
+    while ((piece = first_piece(pcm + engine->transcribed, frames - engine->transcribed)) != 0) {
+        int result = transcribe_piece(engine, pcm + engine->transcribed, piece);
+        if (result) { return result; }
+        engine->transcribed += piece;
+    }
+    return 0;
+}
+
+int mika_engine_finish(MikaEngine *engine, const float *pcm, size_t frames, char **text)
+{
+    *text = NULL;
+    if (!pcm || frames < 1600 || frames > INT_MAX) {
+        mika_error("recording must contain at least 0.1 seconds of audio.");
+        return 1;
+    }
+    int result = 0;
+    if (!engine->timings.speech_admitted) {
+        int speech;
+        result = detect_speech(engine, pcm, frames, &speech);
+        if (!result && !speech) { result = 3; }
+    }
+    if (!result) { result = mika_engine_advance(engine, pcm, frames); }
+    if (!result) { result = transcribe_piece(engine, pcm + engine->transcribed, frames - engine->transcribed); }
+    if (result) { return result; }
+    if (engine->truncated) {
+        /* One piece hit the output limit; the text of every piece is still
+           available. Never lose a dictation, but never hide the gap. */
         mika_error("part of the recording could not be fully transcribed; "
                    "the transcript may be incomplete or repeat itself.");
-    } else if (status != TRANSCRIBE_OK) {
-        return engine_failure(status, "transcribe recording");
     }
-    *text = transcribe_full_text(engine->session);
+    *text = engine->text;
     return 0;
 }
 
@@ -150,6 +234,7 @@ void mika_engine_close(MikaEngine *engine)
         transcribe_session_free(engine->session);
         transcribe_vad_session_free(engine->vad);
         transcribe_model_free(engine->vad_model);
+        free(engine->text);
         free(engine);
     }
 }

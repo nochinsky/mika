@@ -81,7 +81,8 @@ sound settings and check the permissions for your platform:
 - On **WSL**, check audio forwarding (such as WSLg) and Windows microphone access.
 
 If Mika reports no audio arriving, it received no samples for five seconds.
-Check the default input and permissions first.
+Check the default input and permissions first. If the microphone stops while you
+speak, Mika transcribes what it recorded until then and warns on stderr.
 
 ## Recognition
 

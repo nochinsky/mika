@@ -27,7 +27,8 @@ int mika_audio_start(MikaAudio **out)
     *out = calloc(1, sizeof(**out));
     if (!*out) { return 1; }
     if (mika_pcm_init(&(*out)->pcm, MIKA_MAX_FRAMES)) { free(*out); *out = NULL; return 1; }
-    mika_atomic_set(&(*out)->pcm.frames, getenv("MIKA_FIXTURE_LIMIT") ? MIKA_MAX_FRAMES : 16000);
+    mika_atomic_set(&(*out)->pcm.frames, getenv("MIKA_FIXTURE_LIMIT") ? MIKA_MAX_FRAMES :
+                   getenv("MIKA_FIXTURE_NO_AUDIO") ? 0 : 16000);
     return 0;
 }
 /* Opens the real path, so tests cover argument handling; decoding is tested

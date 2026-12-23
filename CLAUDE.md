@@ -9,7 +9,7 @@ A one-shot, offline English dictation CLI (C17): **run → speak → Enter → t
 These contracts must not change:
 - Transcript goes to stdout. Status and errors go to stderr, and status lines are hidden when stderr is redirected.
 - Exit codes: `0` ok/help/version, `1` operational error (including a lost terminal or failed write), `2` bad args, `3` no speech, `130` cancelled or download declined.
-- Enter finishes; Esc/Ctrl+C cancels and prints no transcript. Recording is capped at one hour and kept only in memory.
+- Enter finishes; Esc/Ctrl+C cancels and prints no transcript. Special keys such as arrows do nothing. Recording is capped at one hour and kept only in memory. If the microphone stops, what was recorded is transcribed with a warning on stderr (exit 0).
 - File mode never opens the microphone and rejects (never truncates) files over one hour. It runs without a terminal, but the model download always needs terminal consent.
 - No telemetry, uploads, saved recordings or background service. The only network access is the consented first-run model download.
 - Dictated text and inference exception messages never appear in diagnostics.

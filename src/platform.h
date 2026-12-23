@@ -29,6 +29,7 @@ __attribute__((format(printf, 1, 2)))
 #endif
 void mika_error(const char *format, ...);
 MikaTerminal *mika_terminal_open(void);
+/* An ASCII key, or one of the codes above. Special keys such as arrows are ignored. */
 int mika_terminal_key(MikaTerminal *terminal, unsigned timeout_ms);
 void mika_terminal_discard_input(MikaTerminal *terminal);
 /* Without blocking, consume queued keys: 130 for Esc/Ctrl+C, 1 for a lost terminal, else 0. */

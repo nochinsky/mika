@@ -56,6 +56,7 @@ struct Transcription {
     size_t frames;       /* Complete length, set before recorded. */
     char *text;
     int result;          /* Read only after finished or join. */
+    int stalled;         /* The microphone stopped sending audio. */
     MikaAtomic recorded, cancelled, finished;
 };
 
@@ -88,10 +89,7 @@ static int record_until_finished(struct Transcription *work, MikaTerminal *termi
     for (;;) {
         if (mika_cancelled()) { return 130; }
         if (mika_atomic_get(&work->finished)) { return work->result; }
-        if (mika_audio_failed(work->audio)) {
-            mika_error("microphone capture stopped unexpectedly.");
-            return 1;
-        }
+        if (mika_audio_failed(work->audio)) { return 0; }
         size_t frames = mika_audio_frames(work->audio);
         unsigned seconds = (unsigned)(frames / MIKA_SAMPLE_RATE);
         if (seconds != previous_second) {
@@ -102,10 +100,7 @@ static int record_until_finished(struct Transcription *work, MikaTerminal *termi
             previous_second = seconds;
         }
         if (frames != previous_frames) { last_audio = mika_now(); previous_frames = frames; }
-        if (mika_now() - last_audio > 5.0) {
-            mika_error("no audio is arriving from the microphone. Check your system input.");
-            return 1;
-        }
+        if (mika_now() - last_audio > 5.0) { work->stalled = 1; return 0; }
         if (frames >= MIKA_MAX_FRAMES) { return 0; }
         int key = mika_terminal_key(terminal, 100);
         if (key == '\n') { return 0; }
@@ -120,13 +115,15 @@ static int record_until_finished(struct Transcription *work, MikaTerminal *termi
 static int record(struct Transcription *work, MikaTerminal *terminal)
 {
     int result = record_until_finished(work, terminal);
-    mika_audio_stop(work->audio); /* The recording is only complete after this. */
-    if (!result && mika_audio_failed(work->audio)) {
-        mika_error("microphone capture failed; no transcript produced.");
-        result = 1;
-    }
+    /* A stalled audio system may never answer again, so leave it alone until exit. */
+    if (!work->stalled) { mika_audio_stop(work->audio); }
     work->frames = mika_audio_frames(work->audio);
-    return result;
+    if (result || (!work->stalled && !mika_audio_failed(work->audio))) { return result; }
+    /* An hour of speech must not be lost with the microphone: transcribe what there is. */
+    mika_error("%s%s", work->stalled ? "no audio is arriving from the microphone. Check your system input."
+                                     : "microphone capture stopped unexpectedly.",
+               work->frames ? "\n      The transcript ends there." : "");
+    return !work->frames;
 }
 
 static int parse_arguments(int argc, char **argv, int *raw, const char **file)
@@ -245,10 +242,10 @@ int main(int argc, char **argv)
         return 1;
     }
     if (terminal) { mika_terminal_discard_input(terminal); }
-    struct Transcription work = {0};
+    static struct Transcription work; /* A stalled audio thread can outlive main. */
     result = prepare(&work, terminal, file);
     if (!result) { result = run(&work, terminal); }
-    mika_audio_close(work.audio);
+    if (!work.stalled) { mika_audio_close(work.audio); }
     free(work.file_samples);
     mika_status_clear();
     /* Restore the terminal before publishing output or final diagnostics. */

@@ -427,7 +427,7 @@ MikaTerminal *mika_terminal_open(void)
     return terminal;
 }
 
-int mika_terminal_key(MikaTerminal *terminal, unsigned timeout_ms)
+static int read_key(MikaTerminal *terminal, unsigned timeout_ms)
 {
 #ifdef __APPLE__
     /* select is supported for Darwin terminal devices, including /dev/tty. */
@@ -451,6 +451,19 @@ int mika_terminal_key(MikaTerminal *terminal, unsigned timeout_ms)
     if (bytes < 0 && (errno == EINTR || errno == EAGAIN)) { return MIKA_KEY_TIMEOUT; }
     if (bytes != 1) { return MIKA_KEY_ERROR; }
     return key == '\r' ? '\n' : key;
+}
+
+int mika_terminal_key(MikaTerminal *terminal, unsigned timeout_ms)
+{
+    int key = read_key(terminal, timeout_ms);
+    if (key != 27) { return key; }
+    /* Arrow keys, Delete and others send Esc, '[' or 'O', and more, all at once. They
+       must not cancel a recording. */
+    key = read_key(terminal, 50);
+    if (key == MIKA_KEY_ERROR) { return key; }
+    if (key != '[' && key != 'O') { return 27; }
+    do { key = read_key(terminal, 50); } while (key >= ' ' && key < '@');
+    return key == MIKA_KEY_ERROR ? key : MIKA_KEY_TIMEOUT;
 }
 
 void mika_terminal_discard_input(MikaTerminal *terminal) { tcflush(terminal->fd, TCIFLUSH); }

@@ -60,8 +60,8 @@ a moment to finish. SSH sessions use the remote machine's audio inputs.
 Pass a file instead of speaking: `mika talk.wav > talk.txt`. Mika reads WAV,
 FLAC, and MP3, and converts any sample rate or channel count to the 16 kHz
 mono audio it transcribes. Files longer than an hour are rejected rather
-than cut short, and an hour can take a few minutes to transcribe. Other formats, such as M4A or Ogg, need converting first, for
-example with `ffmpeg -i memo.m4a memo.wav`.
+than cut short, and an hour can take a few minutes to transcribe. Other formats,
+such as M4A or Ogg, need converting first, for example with `ffmpeg -i memo.m4a memo.wav`.
 
 File mode never opens the microphone. It works without an interactive terminal,
 so it runs from scripts and scheduled jobs once the model is downloaded. If the
@@ -85,8 +85,9 @@ Check the default input and permissions first.
 
 ## Recognition
 
-Mika transcribes finished parts of a long dictation while you are still speaking, so
-the wait after Enter stays short. Muted parts are skipped. Missing or
+Mika transcribes while you speak, mostly in your pauses, so little is left to do
+after Enter. Because of this, dictating something and transcribing a recording of it
+can differ in a few words. Muted parts are skipped. Missing or
 damaged speech-detection data requires a reinstall. The speech model writes
 punctuation and capitals itself. `--raw` removes them and prints plain lowercase
 words. If Mika warns that part of the recording could not be fully transcribed,

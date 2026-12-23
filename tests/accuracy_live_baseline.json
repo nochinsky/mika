@@ -1,0 +1,18 @@
+{
+ "manifest_sha256": "306d4bbee5171beddc47c26c5e66ed73fcbe7639d9eba5f8e028d69dcc0d0bd5",
+ "cases": 20,
+ "wer": {
+  "raw": 0.045,
+  "formatted": 0.045
+ },
+ "negation_flagged_cases": [],
+ "numbers_missed": {
+  "raw": 0,
+  "formatted": 0
+ },
+ "sentences_dropped": {
+  "raw": 0,
+  "formatted": 0
+ },
+ "pipeline_or_preservation_failures": 0
+}

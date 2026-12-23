@@ -122,6 +122,7 @@ def main():
     parser.add_argument('--manifest', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--include-transcripts', action='store_true')
+    parser.add_argument('--live', action='store_true', help='pass the audio on in steps, like a recording in progress')
     args = parser.parse_args()
     manifest = load_manifest(args.manifest.resolve())
     missing = [case['id'] for case in manifest['cases'] if not case['_audio'].is_file()]
@@ -137,6 +138,8 @@ def main():
             command = [str(args.probe.resolve()), str(args.model.resolve()), str(case['_audio'])]
             if mode == 'raw':
                 command.append('--raw')
+            if args.live:
+                command.append('--live')
             process = subprocess.run(command, capture_output=True, encoding='utf-8', timeout=600)
             row[mode] = {'exit_code': process.returncode}
             if process.returncode:

@@ -11,9 +11,15 @@
 
 int main(int argc, char **argv)
 {
-    int raw_mode = argc == 4 && strcmp(argv[3], "--raw") == 0;
-    if (argc != 3 && !raw_mode) {
-        fputs("usage: mika-inference-test MODEL.gguf SAMPLE.wav [--raw]\n", stderr);
+    int raw_mode = 0, live = 0, bad = argc < 3;
+    for (int i = 3; i < argc; ++i) {
+        if (strcmp(argv[i], "--raw") == 0) { raw_mode = 1; }
+        else if (strcmp(argv[i], "--live") == 0) { live = 1; }
+        else { bad = 1; }
+    }
+    if (bad) {
+        fputs("usage: mika-inference-test MODEL.gguf SAMPLE.wav [--raw] [--live]\n"
+              "--live passes the sample on in steps, like a recording in progress.\n", stderr);
         return 2;
     }
     if (mika_platform_init()) { return 1; }
@@ -36,6 +42,9 @@ int main(int argc, char **argv)
     int result = mika_engine_open(argv[1], NULL, NULL, &engine);
     double loaded = mika_now();
     char *text = NULL;
+    for (size_t heard = 0; live && !result && heard < frames; heard += 800) {
+        result = mika_engine_advance(engine, pcm, heard);
+    }
     if (!result) {
         result = mika_engine_finish(engine, pcm, (size_t)frames, &text);
     }

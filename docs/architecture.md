@@ -24,9 +24,10 @@ Mika captures one recording, prints one transcript, and exits. The
    audio, so while you speak a second thread transcribes each piece as soon as it is
    complete. After Enter only the last piece is left, and the text is the same as for
    the complete recording. The main thread keeps the terminal and the microphone.
-5. Silero checks each piece for speech, and a piece without any is skipped: given
-   exact silence, such as from a muted microphone, the model invents text. Other
-   pieces reach the speech model verbatim. It writes text one token at a time,
+5. Nothing is printed unless Silero detects speech in the recording. A piece that is
+   mostly digital silence, such as from a muted microphone, also needs speech of its
+   own, because the model invents text for silence. All other pieces reach the speech
+   model verbatim, even if they are too quiet for Silero. It writes text one token at a time,
    greedily, with punctuation and capitals included. A piece that reaches the model's
    output limit is cut short: Mika prints the text it has and warns on stderr that the
    transcript may be incomplete. Empty recognition and rejected non-speech return

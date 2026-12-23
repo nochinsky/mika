@@ -84,7 +84,7 @@ Check the default input and permissions first.
 ## Recognition
 
 Mika transcribes finished parts of a long dictation while you are still speaking, so
-the wait after Enter stays short. Parts without speech are skipped. Missing or
+the wait after Enter stays short. Muted parts are skipped. Missing or
 damaged speech-detection data requires a reinstall. The speech model writes
 punctuation and capitals itself. `--raw` removes them and prints plain lowercase
 words. If Mika warns that part of the recording could not be fully transcribed,

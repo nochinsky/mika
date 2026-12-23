@@ -15,8 +15,8 @@ wait depends on the length of the last part, which can be up to 35 seconds of sp
 ### Fixes
 
 - **No invented text on muted audio.** When a muted microphone sent complete silence
-  for a long stretch, v0.5.0 could repeat a sentence nobody said. Parts without
-  speech are now skipped.
+  for a long stretch, v0.5.0 could repeat a sentence nobody said. Muted parts are now
+  skipped.
 
 ### Good to know
 

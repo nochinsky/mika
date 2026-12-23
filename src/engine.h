@@ -16,11 +16,12 @@ typedef struct {
 int mika_engine_open(const char *model_path, MikaCancelled cancelled, void *userdata,
                      MikaEngine **out);
 /* Transcribe the pieces that later audio can no longer change. Optional: call it
- * with the same, growing recording to leave less work for finish.
+ * with the same, growing recording to leave less work for finish. Finish discards the
+ * text if no speech is ever detected.
  * Returns 0, failure 1 or abort 130. */
 int mika_engine_advance(MikaEngine *engine, const float *pcm, size_t frames);
-/* Transcribe the rest of the complete recording. A piece reaches the speech model
- * only if speech is detected in it. Returns 0, no speech 3, failure 1 or abort 130.
+/* Transcribe the rest of the complete recording, except digitally silent pieces.
+ * Returns 0, no speech detected 3, failure 1 or abort 130.
  * *text belongs to the engine until close, may be edited, and is NULL without words.
  * If the model hit its output limit, a warning is printed and the incomplete text is
  * returned as success. */

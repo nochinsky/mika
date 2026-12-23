@@ -113,7 +113,16 @@ static size_t first_piece(const float *pcm, size_t frames)
     return quietest;
 }
 
-static int contains_speech(MikaEngine *engine, const float *pcm, size_t frames, int *speech)
+/* More than half of it would be exact zeros in a 16-bit recording. */
+static int mostly_silent(const float *pcm, size_t frames)
+{
+    size_t silent = 0;
+    for (size_t i = 0; i < frames; ++i) { silent += pcm[i] > -0x1p-16f && pcm[i] < 0x1p-16f; }
+    return silent > frames / 2;
+}
+
+/* *speech is set on success. Finding any admits the recording. */
+static int detect_speech(MikaEngine *engine, const float *pcm, size_t frames, int *speech)
 {
     struct transcribe_vad_params gate;
     transcribe_vad_params_init(&gate);
@@ -134,6 +143,7 @@ static int contains_speech(MikaEngine *engine, const float *pcm, size_t frames, 
         return 1;
     }
     *speech = detected.n_segments > 0;
+    if (*speech) { engine->timings.speech_admitted = 1; }
     return engine_abort(engine) ? 130 : 0;
 }
 
@@ -155,11 +165,14 @@ static int append_text(MikaEngine *engine, const char *piece)
 static int transcribe_piece(MikaEngine *engine, const float *pcm, size_t frames)
 {
     if (engine_abort(engine)) { return 130; }
-    /* Given pure silence, the model invents text. */
-    int speech = 0;
-    int result = contains_speech(engine, pcm, frames, &speech);
-    if (result || !speech) { return result; }
-    engine->timings.speech_admitted = 1;
+    /* Given digital silence, such as from a muted microphone, the model invents text.
+       Skip nothing else: speech can be too quiet for the detector but not the model. */
+    int silent = mostly_silent(pcm, frames);
+    if (silent || !engine->timings.speech_admitted) {
+        int speech;
+        int result = detect_speech(engine, pcm, frames, &speech);
+        if (result || (silent && !speech)) { return result; }
+    }
     struct transcribe_run_params params;
     transcribe_run_params_init(&params);
     params.language = "en";
@@ -191,10 +204,15 @@ int mika_engine_finish(MikaEngine *engine, const float *pcm, size_t frames, char
         mika_error("recording must contain at least 0.1 seconds of audio.");
         return 1;
     }
-    int result = mika_engine_advance(engine, pcm, frames);
+    int result = 0;
+    if (!engine->timings.speech_admitted) {
+        int speech;
+        result = detect_speech(engine, pcm, frames, &speech);
+        if (!result && !speech) { result = 3; }
+    }
+    if (!result) { result = mika_engine_advance(engine, pcm, frames); }
     if (!result) { result = transcribe_piece(engine, pcm + engine->transcribed, frames - engine->transcribed); }
     if (result) { return result; }
-    if (!engine->timings.speech_admitted) { return 3; }
     if (engine->truncated) {
         /* One piece hit the output limit; the text of every piece is still
            available. Never lose a dictation, but never hide the gap. */

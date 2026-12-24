@@ -10,7 +10,6 @@ from pathlib import Path
 import pty
 import select
 import signal
-import shutil
 import subprocess
 import sys
 import tarfile

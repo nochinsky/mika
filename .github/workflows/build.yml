@@ -284,19 +284,17 @@ jobs:
         shell: bash
         run: |
           status=0
-          for set in main numbers passages live; do
-            cases=tests/accuracy_cases.json; baseline=tests/accuracy_baseline.json; name=accuracy; live=
+          for set in main numbers passages; do
+            cases=tests/accuracy_cases.json; baseline=tests/accuracy_baseline.json; name=accuracy
             if [[ $set == numbers ]]; then
               cases=tests/accuracy_number_cases.json; baseline=tests/accuracy_numbers_baseline.json; name=accuracy-numbers
             elif [[ $set == passages ]]; then
               cases=tests/accuracy_passage_cases.json; baseline=tests/accuracy_passages_baseline.json; name=accuracy-passages
-            elif [[ $set == live ]]; then
-              cases=tests/accuracy_passage_cases.json; baseline=tests/accuracy_live_baseline.json; name=accuracy-live; live=--live
             fi
             python scripts/fetch_accuracy_audio.py --cache .accuracy-cache --cases "$cases" --output "build/$name"
             # The evaluator exits 1 on any pipeline failure; the baseline gate decides instead.
             python scripts/evaluate_spoken.py --probe build/bin/mika-inference-test \
-              --model "$PWD/build/test-model.gguf" --manifest "build/$name/manifest.json" $live \
+              --model "$PWD/build/test-model.gguf" --manifest "build/$name/manifest.json" \
               --output "build/$name-report.json" || echo "Evaluator reported failures; the gate decides."
             python scripts/check_accuracy.py --report "build/$name-report.json" --baseline "$baseline" || status=1
           done

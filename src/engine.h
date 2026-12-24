@@ -15,9 +15,9 @@ typedef struct {
  * or abort 130 and clears *out on failure. Close accepts NULL. */
 int mika_engine_open(const char *model_path, MikaCancelled cancelled, void *userdata,
                      MikaEngine **out);
-/* Transcribe finished pieces and, in a pause, what was said so far. Optional: call it
- * often with the same, growing recording to leave less work for finish. Finish discards
- * the text if no speech is ever detected.
+/* Transcribe the pieces that later audio can no longer change. Optional: call it
+ * with the same, growing recording to leave less work for finish. Finish discards the
+ * text if no speech is ever detected.
  * Returns 0, failure 1 or abort 130. */
 int mika_engine_advance(MikaEngine *engine, const float *pcm, size_t frames);
 /* Transcribe the rest of the complete recording, except digitally silent pieces and

@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import wave
 
@@ -218,6 +219,17 @@ class Controls(unittest.TestCase):
         process.process.send_signal(signal.SIGTERM)
         self.assertEqual(process.finish(), (130, b""))
 
+    def test_special_keys_do_not_cancel(self):
+        process = self.start()
+        process.send(b"\x1b[A\x1b[3~\x1bOH")  # Up, Delete and Home.
+        time.sleep(.3)
+        process.send(b"\r")
+        self.assertEqual(process.finish(), (0, b"Test transcript.\n"))
+        for keys in (b"\x1b\x1b\x1b", b"\x1b\r", b"\x1b[A\x1b"):  # Holding Esc, Esc then Enter, Up then Esc.
+            process = self.start()
+            process.send(keys)
+            self.assertEqual(process.finish(), (130, b""))
+
     def test_cancel_during_inference(self):
         for key in (b"\x1b", b"\x03"):
             process = self.start(MIKA_FIXTURE_SLOW_INFERENCE="1")
@@ -242,7 +254,7 @@ class Controls(unittest.TestCase):
 
     def test_broken_stderr_does_not_interrupt_terminal_cleanup(self):
         import shlex
-        for flags, expected in (({'MIKA_FIXTURE_DEVICE_LOST': '1'}, 1),
+        for flags, expected in (({'MIKA_FIXTURE_DEVICE_LOST': '1', 'MIKA_FIXTURE_NO_AUDIO': '1'}, 1),
                                 ({'MIKA_FIXTURE_GATE_REJECT': '1', 'MIKA_FIXTURE_LIMIT': '1'}, 3)):
             reader, writer = os.pipe()
             os.close(reader)  # The child's stderr is broken before it starts.
@@ -322,9 +334,19 @@ class Controls(unittest.TestCase):
         self.assertIn(b"Listening 60:00 / 60:00", process.messages)
         self.assertIn(b"60-minute limit reached", process.messages)
 
+    def test_lost_microphone_keeps_what_was_recorded(self):
+        # The fixture's microphone delivers one second, then nothing or an error.
+        for flags, problem in (({"MIKA_FIXTURE_DEVICE_LOST": "1"}, b"capture stopped"), ({}, b"no audio is arriving")):
+            process = TerminalProcess(binary=FIXTURE, redirect_stderr=True, env=flags)
+            self.addCleanup(process.close)
+            self.assertEqual(process.finish(), (0, b"Test transcript.\n"))
+            self.assertIn(problem, process.diagnostics)
+            self.assertIn(b"The transcript ends there.", process.diagnostics)
+
     def test_audio_and_model_failures_do_not_print_text(self):
-        for flag in ("MIKA_FIXTURE_AUDIO_ERROR", "MIKA_FIXTURE_DEVICE_LOST", "MIKA_FIXTURE_MODEL_ERROR"):
-            process = TerminalProcess(binary=FIXTURE, env={flag: "1"})
+        for flags in ({"MIKA_FIXTURE_AUDIO_ERROR": "1"}, {"MIKA_FIXTURE_MODEL_ERROR": "1"},
+                      {"MIKA_FIXTURE_DEVICE_LOST": "1", "MIKA_FIXTURE_NO_AUDIO": "1"}):
+            process = TerminalProcess(binary=FIXTURE, env=flags)
             self.addCleanup(process.close)
             self.assertEqual(process.finish(), (1, b""))
 

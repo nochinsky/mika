@@ -36,7 +36,7 @@ before downloading it. Do this before relying on scripts or scheduled jobs.
 
 | Variable | Use |
 | --- | --- |
-| `MIKA_VERSION` | Install a specific release, such as `v0.7.0`. |
+| `MIKA_VERSION` | Install a specific release, such as `v0.7.1`. |
 | `MIKA_REINSTALL=1` | Repair an existing installation without downloading the speech model again. |
 | `MIKA_ARCHIVE_PATH` | Install from a local archive with its adjacent `.sha256` file. |
 
@@ -81,13 +81,13 @@ sound settings and check the permissions for your platform:
 - On **WSL**, check audio forwarding (such as WSLg) and Windows microphone access.
 
 If Mika reports no audio arriving, it received no samples for five seconds.
-Check the default input and permissions first.
+Check the default input and permissions first. If the microphone stops while you
+speak, Mika transcribes what it recorded until then and warns on stderr.
 
 ## Recognition
 
-Mika transcribes while you speak, mostly in your pauses, so little is left to do
-after Enter. Because of this, dictating something and transcribing a recording of it
-can differ in a few words. Muted parts are skipped. Missing or
+Mika transcribes finished parts of a long dictation while you are still speaking, so
+the wait after Enter stays short. Muted parts are skipped. Missing or
 damaged speech-detection data requires a reinstall. The speech model writes
 punctuation and capitals itself. `--raw` removes them and prints plain lowercase
 words. If Mika warns that part of the recording could not be fully transcribed,

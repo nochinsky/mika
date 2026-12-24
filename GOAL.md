@@ -15,7 +15,8 @@ recording of up to an hour. Mac support is experimental.
 5. Print the words the model recognized, in order. Never rewrite them,
    guess identifiers, repair spelling or imply guaranteed meaning/recognition accuracy.
 6. Enter finishes; Esc/Ctrl+C cancels without a transcript. Recording is bounded at
-   one hour, as a guard against forgotten ones. No-speech and operational failures do
+   one hour, as a guard against forgotten ones. If the microphone stops, the words
+   until then are still printed, with a warning. No-speech and operational failures do
    not publish transcripts.
 7. Per-user installation, explicit updates and safe removal without administrator
    access or end-user Python. Respect platform permission and security controls.

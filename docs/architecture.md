@@ -22,25 +22,20 @@ Mika captures one recording, prints one transcript, and exits. The
 4. `engine.c` cuts audio over 35 seconds into pieces at quiet points, by the speech
    model's own rule, and joins their text with spaces. A cut depends only on earlier
    audio, so while you speak a second thread transcribes each piece as soon as it is
-   complete. The main thread keeps the terminal and the microphone.
-5. While you speak, Silero also looks for pauses of half a second. In a pause Mika drafts
-   the text of the current piece, so if Enter comes next, the text is ready. If you go on,
-   the draft is redone in a later pause, once there is a quarter more speech. A draft of
-   15 seconds or more that ends a sentence is kept and starts a new piece. Shorter pieces
-   were less accurate, because the model needs context. Up to five seconds after the last
-   word are dropped if Silero hears nothing like speech in them, because alone they would
-   become an invented word.
-6. Nothing is printed unless Silero detects speech in the recording. A piece that is
+   complete. After Enter only the last piece is left, and the text is the same as for
+   the complete recording. The main thread keeps the terminal and the microphone.
+5. Nothing is printed unless Silero detects speech in the recording. A piece that is
    mostly digital silence, such as from a muted microphone, also needs speech of its
    own, because the model invents text for silence. All other pieces reach the speech
-   model verbatim, even if they are too quiet for Silero. The model writes text one
+   model verbatim, even if they are too quiet for Silero, except up to five seconds left
+   after the last cut: with nothing like speech in them, they would become an invented word. The model writes text one
    token at a time, greedily, with punctuation and capitals included. A piece that
    reaches its output limit is cut short: Mika prints the text it has and warns on
    stderr that the transcript may be incomplete. Empty recognition and rejected
    non-speech return exit 3. An admission error returns 1.
-7. With `--raw`, `raw_text.c` lowercases ASCII letters and drops punctuation at
+6. With `--raw`, `raw_text.c` lowercases ASCII letters and drops punctuation at
    word edges. Characters inside a word, such as `don't` or `3.14`, stay.
-8. Cleanup frees sessions before borrowed models and restores the terminal.
+7. Cleanup frees sessions before borrowed models and restores the terminal.
    Cancelling waits for the inference step in progress, which can take about a second.
 
 The speech model is Cohere Transcribe 2 Nano Q4_K_M (Apache-2.0).

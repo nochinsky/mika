@@ -16,28 +16,10 @@ import wave
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import benchmark_common
-import benchmark_durations
 import record_spoken
 
 
 class BenchmarkTools(unittest.TestCase):
-    def test_exact_duration_and_format(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            source, destination = root / 'source.wav', root / 'output.wav'
-            with wave.open(str(source), 'wb') as output:
-                output.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
-                output.writeframes(b'\x01\x00' * 3200)
-            benchmark_durations.repeated_sample(source, destination, 3)
-            with wave.open(str(destination), 'rb') as result:
-                self.assertEqual(result.getnframes(), 48000)
-                self.assertEqual(result.readframes(48000), b'\x01\x00' * 48000)
-            with wave.open(str(source), 'wb') as output:
-                output.setparams((2, 2, 44100, 0, 'NONE', 'not compressed'))
-                output.writeframes(b'\x00' * 100)
-            with self.assertRaises(ValueError):
-                benchmark_durations.repeated_sample(source, destination, 3)
-
     @unittest.skipUnless(hasattr(os, 'posix_fadvise'), 'POSIX file advice')
     def test_eviction_is_file_local_and_deduplicated(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -59,17 +41,6 @@ class BenchmarkTools(unittest.TestCase):
                 path.write_bytes(b'offline fixture')
             files = benchmark_common.cache_files(binary, model, sample)
             self.assertEqual(set(files), {binary, model, sample, speech})
-
-    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux microphone benchmark')
-    def test_microphone_requires_explicit_opt_in(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            output = Path(temporary) / 'report.json'
-            result = subprocess.run([sys.executable, ROOT / 'scripts/benchmark_microphone.py',
-                                     '--binary', '/does/not/exist', '--output', output],
-                                    capture_output=True, timeout=10)
-            self.assertEqual(result.returncode, 2)
-            self.assertIn(b'requires --allow-microphone', result.stderr)
-            self.assertFalse(output.exists())
 
     def test_recorder_requires_explicit_save_consent(self):
         with tempfile.TemporaryDirectory() as temporary:

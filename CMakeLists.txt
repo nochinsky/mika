@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(mika VERSION 0.7.0 LANGUAGES C CXX)
+project(mika VERSION 0.7.1 LANGUAGES C CXX)
 configure_file(src/mika_version.h.in generated/mika_version.h @ONLY)
 if(APPLE)
     if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$" OR
@@ -166,10 +166,6 @@ if(BUILD_TESTING)
     mika_warnings(mika-audio-file-unit)
     add_test(NAME audio-file-unit COMMAND mika-audio-file-unit "${CMAKE_CURRENT_BINARY_DIR}/test-data/audio-file")
     set_tests_properties(audio-file-unit PROPERTIES TIMEOUT 30)
-
-    add_executable(mika-audio-devices tests/audio_devices.c)
-    target_link_libraries(mika-audio-devices PRIVATE mika_miniaudio)
-    mika_warnings(mika-audio-devices)
 
     find_package(Python3 3.12 COMPONENTS Interpreter)
     if(NOT Python3_Interpreter_FOUND)
